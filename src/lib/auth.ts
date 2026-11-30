@@ -1,12 +1,16 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { canBook, canShare, normalizeRole, type Role } from "@/lib/roles";
 
 export type Viewer = {
   id: string;
   email: string;
   name: string;
   department: string | null;
+  role: Role;
   isAdmin: boolean;
+  canBook: boolean;
+  canShare: boolean;
   /** IT agent or admin: can manage every ticket. */
   isIT: boolean;
 };
@@ -26,7 +30,8 @@ export async function getViewer(): Promise<{ viewer: Viewer; supabase: Client } 
     .maybeSingle();
 
   const email = user.email ?? "";
-  const isAdmin = profile?.role === "admin";
+  const role = normalizeRole(profile?.role);
+  const isAdmin = role === "admin";
   return {
     supabase,
     viewer: {
@@ -34,7 +39,10 @@ export async function getViewer(): Promise<{ viewer: Viewer; supabase: Client } 
       email,
       name: profile?.full_name?.trim() || email.split("@")[0] || "Team member",
       department: profile?.department ?? null,
+      role,
       isAdmin,
+      canBook: canBook(role),
+      canShare: canShare(role),
       isIT: isAdmin || Boolean(profile?.is_it_agent),
     },
   };

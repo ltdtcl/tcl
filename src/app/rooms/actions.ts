@@ -11,6 +11,7 @@ export async function createBooking(_prev: BookingState, formData: FormData): Pr
   const session = await getViewer();
   if (!session) return { error: "Your session has expired. Please sign in again." };
   const { supabase, viewer } = session;
+  if (!viewer.canBook) return { error: "Your account is not allowed to book the room." };
 
   const roomId = String(formData.get("room_id") ?? "");
   const title = String(formData.get("title") ?? "").trim();

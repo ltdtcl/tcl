@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Clock, Plus, Users, X } from "lucide-react";
 import { requireViewer } from "@/lib/auth";
+import { Restricted } from "@/components/restricted";
 import { ConfirmButton } from "@/components/confirm-button";
 import { RoomBookingForm } from "@/components/room-booking-form";
 import { cancelBooking } from "./actions";
@@ -12,6 +13,7 @@ export const metadata = { title: "Meeting room booking | TCL" };
 export default async function RoomsPage({ searchParams }: { searchParams: Promise<{ week?: string; date?: string; room?: string }> }) {
   const sp = await searchParams;
   const { supabase, viewer } = await requireViewer("/rooms");
+  if (!viewer.canBook) return <Restricted what="the meeting room booking" />;
 
   const today = todayLocal();
   const week = weekStart(isDateStr(sp.week) ? sp.week : isDateStr(sp.date) ? sp.date : today);

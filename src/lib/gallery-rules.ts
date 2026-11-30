@@ -1,0 +1,27 @@
+// Limits for event submissions. The description range keeps the public gallery tidy:
+// long enough to say something (about 2 sentences), short enough to fit a card.
+export const EVENT_CATEGORIES = ["Company event", "Celebration", "Team building", "Life at TCL"] as const;
+export const TITLE_MIN = 3;
+export const TITLE_MAX = 80;
+export const DESC_MIN = 40;
+export const DESC_MAX = 280;
+export const MAX_PHOTOS = 20;
+export const MAX_PHOTO_MB = 8;
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+export function validateEventInput(i: { title: string; description: string; date: string; today: string }): string | null {
+  const title = i.title.trim();
+  const desc = i.description.trim();
+  if (title.length < TITLE_MIN || title.length > TITLE_MAX) return `The event title must be ${TITLE_MIN}–${TITLE_MAX} characters.`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date)) return "Please choose the date of the event.";
+  if (i.date > i.today) return "The event date cannot be in the future.";
+  if (desc.length < DESC_MIN) return `The description is too short (${desc.length}/${DESC_MIN} characters minimum). Tell us a little about the event.`;
+  if (desc.length > DESC_MAX) return `The description is too long (${desc.length}/${DESC_MAX} characters maximum).`;
+  return null;
+}
+
+export function validatePhoto(f: { name: string; type: string; size: number }): string | null {
+  if (!PHOTO_TYPES.includes(f.type)) return `${f.name}: only JPG, PNG or WebP images.`;
+  if (f.size > MAX_PHOTO_MB * 1024 * 1024) return `${f.name}: larger than ${MAX_PHOTO_MB} MB.`;
+  return null;
+}

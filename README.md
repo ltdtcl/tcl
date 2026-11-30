@@ -61,7 +61,22 @@ Search the project for `TODO: TCL CONTENT`. Confirm the group's official name, o
 ## 8. Team portal: room booking and IT tickets
 Run `supabase/portal.sql` in the Supabase SQL Editor (after `schema.sql`; it can be re-run safely). It adds the `rooms`, `room_bookings`, `tickets` and `ticket_comments` tables with Row Level Security.
 
-**Accounts.** Staff sign in at `/admin/login` with the Supabase Auth accounts you create for them (after signing in they are sent back to the page they asked for). Anyone signed in can book the room and open tickets; only admins see the gallery manager.
+**Roles and accounts.** Run `supabase/roles.sql` right after `portal.sql` (safe to re-run). Each person has one role in `profiles.role`:
+
+| Role | Can do |
+|---|---|
+| `admin` | Everything, plus create and manage user accounts (`/admin/users`) and the gallery manager |
+| `hr` | Book the meeting room, contact IT, share photos |
+| `manager` | Book the meeting room, contact IT |
+| `user` | Contact IT |
+
+Rules are enforced twice: the pages hide what a role cannot use, and the database (Row Level Security) refuses it even if someone calls the API directly. Nobody can change their own role.
+
+**Creating users.** Admins use `/admin/users` (Team portal → Manage users): name, email, role, department and a temporary password (with a Generate button). Accounts can also be edited, given a new password, or deactivated (their tickets and bookings are kept). This needs the server-only key `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and in Vercel (never prefix it with `NEXT_PUBLIC_`).
+
+**Recommended:** in Supabase → Authentication → Providers → Email, turn off *Allow new users to sign up*, so only accounts created by an admin exist.
+
+Staff sign in at `/admin/login` and are sent to the page they asked for (by default the team portal).
 
 **Room booking (`/rooms`).**
 - Weekly agenda of the room, with a booking form. Times are Mauritius time.
@@ -81,9 +96,18 @@ update public.profiles set is_it_agent = true where id = 'AUTH_USER_UUID';
 
 Not included yet: email notifications for new tickets / replies, recurring bookings.
 
+## 9. Sharing events and photos
+Run `supabase/gallery.sql` after `roles.sql` (safe to re-run). It adds a description to events and lets HR create events.
+
+**Who:** `hr` and `admin` accounts (Team portal → Share team photos, `/upload`).
+
+**What is submitted, in one form:** event title (3–80 characters), date (not in the future), category, a short description (**40–280 characters**, about two sentences, with a live counter) and 1–20 photos (JPG/PNG/WebP, 8 MB max each). The limits live in `src/lib/gallery-rules.ts` and the database enforces them too.
+
+**Publishing:** submissions stay private. In `/admin` an administrator sees each event with its photo previews, can edit the text, approve or reject all photos at once (or one by one), or delete the event. The public gallery (`/gallery`) shows one card per event (cover, date, description, photo count); clicking opens `/gallery/<event>` with all approved photos. An event appears as soon as one of its photos is approved.
+
 ## Security / operational notes
 - Public visitors can read only photos marked `approved`.
-- Authenticated users can upload photos; admins can approve or reject and delete.
+- HR and admin accounts can submit events and photos; only admins can approve, reject and delete.
 - Admin status is stored in `profiles.role`, protected by RLS.
 - Uploads are capped at 8 MB and image MIME types only in the UI. Adjust the Storage bucket limit if required.
 - Obtain consent/permission before publishing identifiable employee photos. Establish an internal retention and moderation policy.
