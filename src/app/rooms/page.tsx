@@ -4,6 +4,7 @@ import { requireViewer } from "@/lib/auth";
 import { Restricted } from "@/components/restricted";
 import { ConfirmButton } from "@/components/confirm-button";
 import { RoomBookingForm } from "@/components/room-booking-form";
+import { RoomSetupForm } from "@/components/room-setup-form";
 import { cancelBooking } from "./actions";
 import type { Booking, Room } from "@/lib/rooms";
 import { addDays, fmtDay, fmtTime, isDateStr, localDate, todayLocal, toUtc, weekStart } from "@/lib/time";
@@ -52,7 +53,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
         {rooms.map((r) => <Link key={r.id} href={`/rooms?week=${week}&room=${r.id}`} className={`btn btn-sm ${r.id === room?.id ? "btn-primary" : "btn-outline"}`}>{r.name}</Link>)}
       </div>}
 
-      {!room ? <p className="card mt-8 p-8 text-slate-600">No room is configured yet. An administrator needs to add one in the <code>rooms</code> table.</p> :
+      {!room ? (viewer.isAdmin ? <RoomSetupForm /> : <p className="card mt-8 p-8 text-slate-600">No room is configured yet. Please contact an administrator to add a meeting room.</p>) :
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
         <section aria-label="Weekly schedule">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -105,6 +106,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
 
         <div id="book" className="lg:sticky lg:top-24">
           <RoomBookingForm roomId={room.id} roomName={room.name} capacity={room.capacity} defaultDate={defaultDate} minDate={today} defaultDepartment={viewer.department} />
+          {viewer.isAdmin && <RoomSetupForm />}
         </div>
       </div>}
     </div>
