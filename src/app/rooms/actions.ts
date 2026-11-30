@@ -7,6 +7,30 @@ import { fmtTime, isDateStr, isTimeStr, toUtc } from "@/lib/time";
 
 export type BookingState = { ok?: boolean; error?: string; message?: string };
 
+export async function createRoom(_prev: BookingState, formData: FormData): Promise<BookingState> {
+  const session = await getViewer();
+  if (!session) return { error: "Your session has expired. Please sign in again." };
+  const { supabase, viewer } = session;
+  if (!viewer.isAdmin) return { error: "Only an administrator can create a meeting room." };
+
+  const name = String(formData.get("name") ?? "").trim();
+  const location = String(formData.get("location") ?? "").trim();
+  const capacity = Number(formData.get("capacity") ?? 0);
+  if (name.length < 2 || name.length > 100) return { error: "Room name must contain 2–100 characters." };
+  if (location.length > 160) return { error: "Location must be 160 characters or fewer." };
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500) return { error: "Capacity must be between 1 and 500." };
+
+  const { error } = await supabase.from("rooms").insert({
+    name,
+    location: location || null,
+    capacity,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/rooms");
+  return { ok: true, message: `“${name}” has been created. You can now book this room.` };
+}
+
 export async function createBooking(_prev: BookingState, formData: FormData): Promise<BookingState> {
   const session = await getViewer();
   if (!session) return { error: "Your session has expired. Please sign in again." };
