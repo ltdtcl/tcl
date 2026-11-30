@@ -1,8 +1,14 @@
 import { Image as ImageIcon } from "lucide-react";
 import { PageHero } from "@/components/page-hero";
-import { GalleryGrid } from "@/components/gallery-grid";
-import { getApprovedEvents } from "@/lib/gallery";
+import { getEventDetail } from "@/lib/gallery";
+import { fmtDay } from "@/lib/time";
 
+const fmtEventDate = (d: string) =>
+  fmtDay(d, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 export const revalidate = 0;
 
 export default async function Gallery() {
