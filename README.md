@@ -7,6 +7,7 @@ A fresh Next.js 15 + TypeScript starter for the TCL public website and a protect
 - Gallery reads only approved event photos from Supabase.
 - Protected admin area for event creation, photo uploads, approval and deletion.
 - Supabase Auth + Row Level Security + private upload bucket.
+- **Team portal** (`/portal`): online meeting-room booking (`/rooms`) and an IT ticketing system (`/tickets`).
 - Ready for GitHub and Vercel deployment.
 
 ## 1. Requirements
@@ -56,6 +57,29 @@ The admin portal is at `/admin`. Sign in at `/admin/login`.
 
 ## 7. Content to customize before launch
 Search the project for `TODO: TCL CONTENT`. Confirm the group's official name, official group website, office address, contact email/phone, actual service scope, career application destination and approved brand assets. The site intentionally does not name an industry.
+
+## 8. Team portal: room booking and IT tickets
+Run `supabase/portal.sql` in the Supabase SQL Editor (after `schema.sql`; it can be re-run safely). It adds the `rooms`, `room_bookings`, `tickets` and `ticket_comments` tables with Row Level Security.
+
+**Accounts.** Staff sign in at `/admin/login` with the Supabase Auth accounts you create for them (after signing in they are sent back to the page they asked for). Anyone signed in can book the room and open tickets; only admins see the gallery manager.
+
+**Room booking (`/rooms`).**
+- Weekly agenda of the room, with a booking form. Times are Mauritius time.
+- Double bookings are rejected by the database itself (exclusion constraint), so two people clicking at the same moment cannot both get the slot.
+- Users cancel their own bookings; admins can cancel any booking.
+- Rules live in `src/lib/rooms.ts` (opening hours 07:00–21:00, 15 min–8 h per booking). Edit the room name and capacity in the `rooms` table.
+
+**IT tickets (`/tickets`).**
+- Staff create a ticket (department, category, priority), follow it, and reply to IT.
+- IT agents see every ticket, change status/priority, assign it, and can write internal notes hidden from the requester. A reply from the requester reopens a ticket that was waiting or resolved.
+- Make someone an IT agent (admins are IT agents automatically):
+```sql
+update public.profiles set is_it_agent = true where id = 'AUTH_USER_UUID';
+```
+- Optionally pre-fill a user's department: `update public.profiles set department = 'Operations' where id = 'AUTH_USER_UUID';`
+- The department list is in `src/lib/departments.ts` (`TODO: TCL CONTENT`). Categories, priorities and statuses are in `src/lib/tickets.ts`.
+
+Not included yet: email notifications for new tickets / replies, recurring bookings.
 
 ## Security / operational notes
 - Public visitors can read only photos marked `approved`.

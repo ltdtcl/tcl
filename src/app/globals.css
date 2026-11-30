@@ -30,3 +30,13 @@ a { text-decoration: none; color: inherit; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .animate-marquee, .animate-float, .animate-popin { animation: none !important; }
 }
+
+/* Forms (team portal) */
+.label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #0B1220; }
+.input { width: 100%; border: 1px solid #D5DBEA; border-radius: 12px; background: #fff; padding: 11px 14px; font-size: 14px; font-weight: 400; color: #0B1220; }
+.input:focus { outline: 3px solid rgba(47, 91, 255, .2); border-color: #2F5BFF; }
+.input::placeholder { color: #94A0BC; }
+textarea.input { resize: vertical; min-height: 110px; line-height: 1.6; }
+.badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.btn-sm { padding: 8px 14px; font-size: 13px; }
+.btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }

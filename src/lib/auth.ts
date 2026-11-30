@@ -1,0 +1,48 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export type Viewer = {
+  id: string;
+  email: string;
+  name: string;
+  department: string | null;
+  isAdmin: boolean;
+  /** IT agent or admin: can manage every ticket. */
+  isIT: boolean;
+};
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+/** Returns the signed-in user and their profile, or null when signed out. */
+export async function getViewer(): Promise<{ viewer: Viewer; supabase: Client } | null> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name,role,department,is_it_agent")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const email = user.email ?? "";
+  const isAdmin = profile?.role === "admin";
+  return {
+    supabase,
+    viewer: {
+      id: user.id,
+      email,
+      name: profile?.full_name?.trim() || email.split("@")[0] || "Team member",
+      department: profile?.department ?? null,
+      isAdmin,
+      isIT: isAdmin || Boolean(profile?.is_it_agent),
+    },
+  };
+}
+
+/** For pages: redirects to the login page (and back afterwards) when signed out. */
+export async function requireViewer(nextPath: string) {
+  const session = await getViewer();
+  if (!session) redirect(`/admin/login?next=${encodeURIComponent(nextPath)}`);
+  return session;
+}

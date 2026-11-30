@@ -4,7 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 
-const links = [["About", "/about"], ["What We Do", "/what-we-do"], ["Life at TCL", "/life-at-tcl"], ["Gallery", "/gallery"], ["Careers", "/careers"], ["Contact", "/contact"]];
+const links = [["About", "/about"], ["What We Do", "/what-we-do"], ["Life at TCL", "/life-at-tcl"], ["Gallery", "/gallery"], ["Careers", "/careers"], ["Contact", "/contact"], ["Team Portal", "/portal"]];
+const portalPaths = ["/portal", "/rooms", "/tickets", "/upload"];
+const isActive = (path: string, url: string) => url === "/portal" ? portalPaths.some((p) => path === p || path.startsWith(p + "/")) : path === url;
 
 export function Header() {
   const path = usePathname();
@@ -15,7 +17,7 @@ export function Header() {
       <div className="flex h-14 items-center justify-between rounded-full border border-line bg-white/90 pl-5 pr-2 backdrop-blur">
         <Link href="/" className="text-xl font-bold tracking-tighter">tcl<span className="text-brand">.</span></Link>
         <nav className="hidden items-center gap-1 lg:flex">
-          {links.map(([label, url]) => <Link key={url} href={url} className="navlink" aria-current={path === url ? "page" : undefined}>{label}</Link>)}
+          {links.map(([label, url]) => <Link key={url} href={url} className="navlink" aria-current={isActive(path, url) ? "page" : undefined}>{label}</Link>)}
         </nav>
         <div className="flex items-center gap-2">
           <Link href="/contact" className="btn btn-dark hidden !px-5 !py-2.5 sm:inline-flex">Contact us</Link>
