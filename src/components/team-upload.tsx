@@ -66,7 +66,7 @@ export function TeamUpload() {
       const path = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
       const { error: upErr } = await supabase.storage.from("tcl-gallery").upload(path, file, { contentType: file.type });
       if (upErr) { failed.push(`${file.name}: ${upErr.message}`); return; }
-      const { error: rowErr } = await supabase.from("gallery_photos").insert({ event_id: event!.id, storage_path: path, caption: null, uploaded_by: user!.id, status: "pending" });
+      const { error: rowErr } = await supabase.from("gallery_photos").insert({ event_id: event!.id, storage_path: path, caption: null, uploaded_by: user!.id, status: "approved" });
       if (rowErr) { await supabase.storage.from("tcl-gallery").remove([path]); failed.push(`${file.name}: ${rowErr.message}`); return; }
       uploaded++;
       setProgress(`Uploading photos… ${uploaded}/${files.length}`);
@@ -81,7 +81,7 @@ export function TeamUpload() {
       return setError(`No photo could be uploaded. ${failed[0] ?? ""}`);
     }
     if (failed.length) setError(`${failed.length} photo(s) failed: ${failed.join(" · ")}`);
-    setDone(`“${title.trim()}” was submitted with ${uploaded} photo${uploaded > 1 ? "s" : ""}. It will appear in the gallery once an administrator approves it.`);
+    setDone(`“${title.trim()}” was submitted with ${uploaded} photo${uploaded > 1 ? "s" : ""}. It is now published in the TCL gallery.`);
     setTitle(""); setDescription(""); setFiles([]); setDate(today);
   }
 
@@ -98,7 +98,7 @@ export function TeamUpload() {
   return <main className="min-h-[75vh] bg-[#F4F8FE] py-16"><div className="container max-w-2xl"><div className="card p-7 md:p-10">
     <p className="eyebrow">TCL team portal</p>
     <h1 className="mt-3 text-4xl font-bold">Share an event.</h1>
-    <p className="mt-4 leading-7 text-slate-600">Add the photos of a company celebration, event or team-building activity. An administrator reviews everything before it is published.</p>
+    <p className="mt-4 leading-7 text-slate-600">Add the photos of a company celebration, event or team-building activity. Your event will be published directly in the TCL gallery.</p>
 
     <form onSubmit={submit} className="mt-8 grid gap-5">
       <label className="label">Event title
@@ -140,7 +140,7 @@ export function TeamUpload() {
       </div>
 
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <button disabled={busy} className="btn btn-primary w-full">{busy ? progress || "Creating event…" : "Submit for approval ↗"}</button>
+      <button disabled={busy} className="btn btn-primary w-full">{busy ? progress || "Creating event…" : "Publish event ↗"}</button>
     </form>
   </div></div></main>;
 }

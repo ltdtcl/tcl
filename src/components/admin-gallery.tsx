@@ -1,15 +1,14 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Check, Pencil, Trash2, X } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { DESC_MAX, DESC_MIN, EVENT_CATEGORIES, MAX_PHOTO_MB, TITLE_MAX, validateEventInput, validatePhoto } from "@/lib/gallery-rules";
 import { fmtDay, todayLocal } from "@/lib/time";
 
 export type AdminEvent = { id: string; title: string; category: string | null; event_date: string | null; description: string | null; created_at: string };
-export type AdminPhoto = { id: string; storage_path: string; status: "pending" | "approved" | "rejected"; event_id: string | null; created_at: string; url?: string };
+export type AdminPhoto = { id: string; storage_path: string; status: "approved" | "approved" | "rejected"; event_id: string | null; created_at: string; url?: string };
 type Status = AdminPhoto["status"];
 
-const tone: Record<Status, string> = { pending: "bg-amber-100 text-amber-800", approved: "bg-emerald-100 text-emerald-800", rejected: "bg-red-100 text-red-700" };
 const NONE = "none";
 
 export function AdminGallery({ events: initialEvents, photos: initialPhotos }: { events: AdminEvent[]; photos: AdminPhoto[] }) {
@@ -53,19 +52,13 @@ export function AdminGallery({ events: initialEvents, photos: initialPhotos }: {
       const path = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
       const { error: upErr } = await supabase.storage.from("tcl-gallery").upload(path, file, { contentType: file.type });
       if (upErr) { setMessage(upErr.message); continue; }
-      const { error: rowErr } = await supabase.from("gallery_photos").insert({ event_id: eventId || null, storage_path: path, caption: null, uploaded_by: user?.id, status: "pending" });
+      const { error: rowErr } = await supabase.from("gallery_photos").insert({ event_id: eventId || null, storage_path: path, caption: null, uploaded_by: user?.id, status: "approved" });
       if (rowErr) { await supabase.storage.from("tcl-gallery").remove([path]); setMessage(rowErr.message); } else count++;
     }
     setBusy(false);
-    if (count) { setMessage(`${count} photo(s) uploaded and pending approval.`); window.location.reload(); }
+    if (count) { setMessage(`${count} photo(s) uploaded and published.`); window.location.reload(); }
   }
 
-  async function setStatus(ids: string[], status: Status) {
-    if (!ids.length) return;
-    const { error } = await supabase.from("gallery_photos").update({ status }).in("id", ids);
-    if (error) return setMessage(error.message);
-    setPhotos((ps) => ps.map((p) => (ids.includes(p.id) ? { ...p, status } : p)));
-  }
 
   async function removePhotos(list: AdminPhoto[]) {
     const { error } = await supabase.storage.from("tcl-gallery").remove(list.map((p) => p.storage_path));
@@ -100,12 +93,9 @@ export function AdminGallery({ events: initialEvents, photos: initialPhotos }: {
     setEditing(null); setMessage("");
   }
 
-  // Events with photos waiting for review come first.
   const groups = [...events.map((ev) => ({ ev, id: ev.id })), { ev: null, id: NONE }]
     .map((g) => ({ ...g, list: photos.filter((p) => (g.ev ? p.event_id === g.id : !p.event_id)) }))
-    .filter((g) => g.ev || g.list.length)
-    .sort((a, b) => Number(b.list.some((p) => p.status === "pending")) - Number(a.list.some((p) => p.status === "pending")));
-  const pendingTotal = photos.filter((p) => p.status === "pending").length;
+    .filter((g) => g.ev || g.list.length);
   const dlen = description.trim().length;
 
   return <div className="grid gap-7 lg:grid-cols-[.85fr_1.15fr] lg:items-start">
@@ -126,7 +116,7 @@ export function AdminGallery({ events: initialEvents, photos: initialPhotos }: {
 
       <section className="card p-6">
         <h2 className="text-xl font-bold">Add photos to an event</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-500">JPG, PNG or WebP · up to {MAX_PHOTO_MB} MB each. Photos stay private until approved. Team members with the HR role can also submit whole events from the portal.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-500">JPG, PNG or WebP · up to {MAX_PHOTO_MB} MB each. Photos are published immediately. HR team members can also submit whole events from the portal.</p>
         <form onSubmit={upload} className="mt-5 grid gap-3">
           <select value={eventId} onChange={(e) => setEventId(e.target.value)} className="input">
             <option value="">No event</option>
@@ -143,13 +133,11 @@ export function AdminGallery({ events: initialEvents, photos: initialPhotos }: {
     <section className="card p-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-bold">Events and photos</h2>
-        <span className="badge bg-amber-100 text-amber-800">{pendingTotal} photo{pendingTotal === 1 ? "" : "s"} pending</span>
       </div>
 
       <div className="mt-5 grid gap-5">
         {groups.length === 0 && <p className="py-10 text-center text-sm text-slate-500">No events yet.</p>}
         {groups.map(({ ev, id, list }) => {
-          const pending = list.filter((p) => p.status === "pending");
           return <div key={id} className="rounded-2xl border border-line p-4">
             {ev && editing === ev.id ? <form action={(f) => saveEdit(ev, f)} className="grid gap-2">
               <input name="title" defaultValue={ev.title} required maxLength={TITLE_MAX} className="input" />
@@ -173,20 +161,14 @@ export function AdminGallery({ events: initialEvents, photos: initialPhotos }: {
 
             {list.length > 0 ? <>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="text-xs text-slate-500">{list.length} photo(s) · {pending.length} pending</span>
-                {pending.length > 0 && <span className="ml-auto flex gap-2">
-                  <button onClick={() => setStatus(pending.map((p) => p.id), "approved")} className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Approve all {pending.length}</button>
-                  <button onClick={() => setStatus(pending.map((p) => p.id), "rejected")} className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">Reject all</button>
-                </span>}
+                <span className="text-xs text-slate-500">{list.length} photo(s)</span>
+
               </div>
               <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {list.map((p) => <li key={p.id} className="group relative aspect-square overflow-hidden rounded-xl bg-sky">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {p.url && <img src={p.url} alt="" loading="lazy" className={`h-full w-full object-cover ${p.status === "rejected" ? "opacity-40" : ""}`} />}
-                  <span className={`badge absolute left-1.5 top-1.5 !px-2 !py-0.5 !text-[10px] ${tone[p.status]}`}>{p.status}</span>
+                  {p.url && <img src={p.url} alt="" loading="lazy" className="h-full w-full object-cover" />}
                   <span className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-ink/60 p-1 opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
-                    {p.status !== "approved" && <button onClick={() => setStatus([p.id], "approved")} title="Approve" className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-emerald-700"><Check size={14} /></button>}
-                    {p.status !== "rejected" && <button onClick={() => setStatus([p.id], "rejected")} title="Reject" className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-amber-700"><X size={14} /></button>}
                     <button onClick={() => deletePhoto(p)} title="Delete" className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-red-700"><Trash2 size={14} /></button>
                   </span>
                 </li>)}

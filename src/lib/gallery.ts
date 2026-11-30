@@ -30,7 +30,7 @@ export async function getApprovedPhotos(limit?: number): Promise<GalleryPhoto[]>
 // ---------------------------------------------------------------------------
 // Events: the gallery shows one card per event, with its photos on a detail page.
 // ---------------------------------------------------------------------------
-export const GENERAL_EVENT = "general"; // approved photos that belong to no event
+export const GENERAL_EVENT = "general"; // published photos that belong to no event
 
 export type GalleryEvent = {
   id: string;
@@ -63,7 +63,7 @@ function toEvent(id: string, rows: EventRow[]): GalleryEvent & { sortKey: string
   };
 }
 
-/** Events that have at least one approved photo, newest first, each with a cover photo. */
+/** Events that have at least one published photo, newest first, each with a cover photo. */
 export async function getApprovedEvents(): Promise<GalleryEvent[]> {
   if (!hasEnv()) return [];
   try {
@@ -88,7 +88,7 @@ export async function getApprovedEvents(): Promise<GalleryEvent[]> {
   }
 }
 
-/** One event with all its approved photos, or null if it has none. */
+/** One event with all its published photos, or null if it has none. */
 export async function getEventDetail(id: string): Promise<EventDetail | null> {
   if (!hasEnv()) return null;
   const isGeneral = id === GENERAL_EVENT;

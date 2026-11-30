@@ -17,7 +17,7 @@ export default async function Portal() {
     ...(viewer.canShare ? [{ href: "/upload", title: "Share team photos", copy: "Upload photos from events for the TCL gallery.", Icon: Camera }] : []),
     ...(viewer.isAdmin ? [
       { href: "/admin/users", title: "Manage users", copy: "Create accounts and choose each person's role and department.", Icon: Users },
-      { href: "/admin", title: "Gallery manager", copy: "Create events, approve or remove photos.", Icon: Images },
+      { href: "/admin", title: "Manage gallery", copy: "Edit events and remove photos from the TCL gallery.", Icon: Images },
     ] : []),
   ];
 

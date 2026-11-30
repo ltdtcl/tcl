@@ -22,7 +22,7 @@ export default async function Admin() {
       <div>
         <p className="eyebrow">TCL administration</p>
         <h1 className="mt-2 text-4xl font-bold">Gallery manager</h1>
-        <p className="mt-2 text-slate-600">Welcome {viewer.name}. Review submitted events and approve what goes on the website.</p>
+        <p className="mt-2 text-slate-600">Welcome {viewer.name}. Manage published events and photos on the website.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Link href="/admin/users" className="btn btn-primary">Manage users</Link>
