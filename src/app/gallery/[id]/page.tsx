@@ -2,7 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays } from "lucide-react";
 import { getEventDetail } from "@/lib/gallery";
-import { fmtEventDate } from "@/components/gallery-grid";
+import { fmtDay } from "@/lib/time";
+
+const fmtEventDate = (d: string) =>
+  fmtDay(d, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
 export const revalidate = 0;
 
