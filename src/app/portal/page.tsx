@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Camera, Images, LifeBuoy, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, Camera, LifeBuoy, Users, type LucideIcon } from "lucide-react";
 import { requireViewer } from "@/lib/auth";
 import { ROLES } from "@/lib/roles";
 
@@ -17,7 +17,6 @@ export default async function Portal() {
     ...(viewer.canShare ? [{ href: "/upload", title: "Share team photos", copy: "Upload photos from events for the TCL gallery.", Icon: Camera }] : []),
     ...(viewer.isAdmin ? [
       { href: "/admin/users", title: "Manage users", copy: "Create accounts and choose each person's role and department.", Icon: Users },
-      { href: "/admin", title: "Manage gallery", copy: "Edit events and remove photos from the TCL gallery.", Icon: Images },
     ] : []),
   ];
 
