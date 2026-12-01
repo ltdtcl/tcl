@@ -36,7 +36,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   };
   const tab = (active: boolean) => `btn btn-sm ${active ? "btn-primary" : "btn-outline"}`;
 
-  return <main className="min-h-screen bg-[#F5F8FC] py-12">
+  return <main className="min-h-screen bg-mist py-12">
     <div className="container">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

@@ -22,7 +22,7 @@ export default async function ManageRoomsPage() {
   for (const b of upcomingRows ?? []) upcoming.set(b.room_id, (upcoming.get(b.room_id) ?? 0) + 1);
   const rooms = ((roomRows ?? []) as Room[]).map((r) => ({ ...r, upcoming: upcoming.get(r.id) ?? 0 }));
 
-  return <main className="min-h-screen bg-[#F5F8FC] py-10">
+  return <main className="min-h-screen bg-mist py-10">
     <div className="container max-w-3xl">
       <Link href="/rooms" className="btn btn-outline btn-sm"><ArrowLeft size={14} />Back to the calendar</Link>
       <p className="eyebrow mt-6">TCL team portal</p>

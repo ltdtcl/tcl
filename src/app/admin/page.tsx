@@ -17,7 +17,7 @@ export default async function Admin() {
   const { data: urls } = rows.length ? await supabase.storage.from("tcl-gallery").createSignedUrls(rows.map((p) => p.storage_path), 3600) : { data: [] };
   const withUrls: AdminPhoto[] = rows.map((p, i) => ({ ...p, url: urls?.[i]?.signedUrl ?? undefined }));
 
-  return <main className="min-h-screen bg-[#F5F8FC] py-12"><div className="container">
+  return <main className="min-h-screen bg-mist py-12"><div className="container">
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="eyebrow">TCL administration</p>

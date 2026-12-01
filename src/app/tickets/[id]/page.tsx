@@ -20,7 +20,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   const { data: rows } = await supabase.from("ticket_comments").select("*").eq("ticket_id", id).order("created_at");
   const comments = (rows ?? []) as TicketComment[];
 
-  return <main className="min-h-screen bg-[#F5F8FC] py-12">
+  return <main className="min-h-screen bg-mist py-12">
     <div className="container">
       <Link href="/tickets" className="inline-flex items-center gap-1 text-sm font-semibold text-brand"><ArrowLeft size={14} />All tickets</Link>
 

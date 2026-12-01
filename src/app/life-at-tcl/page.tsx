@@ -3,9 +3,9 @@ import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 
 const values = [
-  ["Belonging", "We value a welcoming environment where people can contribute and feel part of a team.", "bg-[#EAF0FF]"],
-  ["Growth", "We encourage learning, curiosity and the confidence to take on new challenges.", "bg-[#DDF5EA]"],
-  ["Togetherness", "We make space to celebrate milestones, share experiences and build relationships.", "bg-[#FFF1D6]"]
+  ["Belonging", "We value a welcoming environment where people can contribute and feel part of a team.", "grad-blue"],
+  ["Growth", "We encourage learning, curiosity and the confidence to take on new challenges.", "grad-mint"],
+  ["Togetherness", "We make space to celebrate milestones, share experiences and build relationships.", "grad-sun"]
 ];
 
 export default function Life() {
@@ -14,7 +14,7 @@ export default function Life() {
       <Link className="btn btn-primary" href="/gallery">See life in pictures</Link>
     </PageHero>
     <section className="container grid gap-4 py-8 md:grid-cols-3">
-      {values.map(([t, c, bg], i) => <Reveal key={t} delay={i * 100} className="h-full"><div className={`h-full rounded-3xl p-8 ${bg}`}><h2 className="text-2xl font-bold">{t}</h2><p className="mt-3 leading-7 text-slate-700">{c}</p></div></Reveal>)}
+      {values.map(([t, c, bg], i) => <Reveal key={t} delay={i * 100} className="h-full"><div className={`flex h-full min-h-[240px] flex-col justify-end rounded-[36px] p-8 text-white ${bg}`}><h2 className="text-3xl font-bold">{t}</h2><p className="mt-3 font-medium leading-7 text-white/95">{c}</p></div></Reveal>)}
     </section>
   </main>;
 }

@@ -16,10 +16,10 @@ export function GalleryGrid({ events }: { events: GalleryEvent[] }) {
   return <div>
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="mr-1 text-slate-500">Categories</span>
-      {cats.map((c) => <button key={c} type="button" onClick={() => { setActive(c); setVisible(9); }} className={`rounded-full px-4 py-2 font-semibold transition ${active === c ? "bg-brand text-white" : "border border-line bg-white text-slate-700 hover:bg-sky"}`}>{c}</button>)}
+      {cats.map((c) => <button key={c} type="button" onClick={() => { setActive(c); setVisible(9); }} className={`rounded-full px-4 py-2 font-semibold transition ${active === c ? "bg-gradient-to-r from-brand to-violet text-white shadow-md" : "border border-line bg-white text-slate-700 hover:bg-sky"}`}>{c}</button>)}
     </div>
     <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {shown.slice(0, visible).map((e) => <Link key={e.id} href={`/gallery/${e.id}`} className="card group flex flex-col overflow-hidden">
+      {shown.slice(0, visible).map((e) => <Link key={e.id} href={`/gallery/${e.id}`} className="card group flex flex-col overflow-hidden transition-transform duration-300 hover:-translate-y-1.5">
         <div className="relative aspect-[4/3] overflow-hidden bg-sky">
           {e.cover ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.cover} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : null}
           <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-ink/75 px-3 py-1 text-xs font-semibold text-white"><Images size={12} />{e.count}</span>

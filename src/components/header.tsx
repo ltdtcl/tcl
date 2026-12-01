@@ -33,10 +33,10 @@ export function Header() {
 
   return <header className="sticky top-3 z-50 mt-3">
     <div className="container">
-      <div className="flex h-14 items-center justify-between gap-2 rounded-full border border-line bg-white/90 pl-5 pr-2 backdrop-blur">
-        <Link href="/" className="text-xl font-bold tracking-tighter">tcl<span className="text-brand">.</span></Link>
+      <div className="flex h-14 items-center justify-between gap-2 rounded-full border border-white/60 bg-white/90 pl-5 pr-2 shadow-[0_8px_30px_rgba(80,50,200,.14)] backdrop-blur">
+        <Link href="/" className="font-display text-2xl font-extrabold tracking-tighter">tcl<span className="text-pink">.</span></Link>
         <nav className="hidden items-center gap-1 lg:flex">
-          {links.map(([label, url]) => <Link key={url} href={url} className="navlink" aria-current={isActive(path, url) ? "page" : undefined}>{label}</Link>)}
+          {links.map(([label, url]) => <Link key={url} href={url} className={url === "/portal" ? "navlink portal" : "navlink"} aria-current={isActive(path, url) ? "page" : undefined}>{label}</Link>)}
           {signedIn && <SignOut className="btn btn-outline btn-sm ml-1" />}
         </nav>
         <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky text-brand lg:hidden">{open ? <X size={20} /> : <Menu size={20} />}</button>

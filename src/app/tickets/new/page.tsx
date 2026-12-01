@@ -7,7 +7,7 @@ export const metadata = { title: "New IT ticket | TCL" };
 
 export default async function NewTicket() {
   const { viewer } = await requireViewer("/tickets/new");
-  return <main className="min-h-screen bg-[#F5F8FC] py-12">
+  return <main className="min-h-screen bg-mist py-12">
     <div className="container max-w-2xl">
       <Link href="/tickets" className="inline-flex items-center gap-1 text-sm font-semibold text-brand"><ArrowLeft size={14} />All tickets</Link>
       <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Contact the IT department</h1>

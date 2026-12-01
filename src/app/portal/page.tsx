@@ -20,16 +20,16 @@ export default async function Portal() {
     ] : []),
   ];
 
-  return <main className="min-h-[70vh] bg-[#F5F8FC] py-12">
+  return <main className="min-h-[70vh] bg-mist py-12">
     <div className="container">
       <p className="eyebrow">TCL team portal · {ROLES[viewer.role]}</p>
       <h1 className="mt-3 text-3xl font-bold sm:text-4xl md:text-5xl">Hello, {viewer.name}.</h1>
       <p className="mt-3 max-w-2xl text-slate-600">Everything you need day to day, in one place.</p>
       <div className="mt-10 grid gap-4 md:grid-cols-3">
-        {tools.map(({ href, title, copy, Icon }) => <Link key={href} href={href} className="card block p-7 transition hover:border-brand">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky text-brand"><Icon size={22} /></span>
+        {tools.map(({ href, title, copy, Icon }, i) => <Link key={href} href={href} className={`block rounded-[32px] p-7 text-white transition duration-300 hover:-translate-y-1.5 ${["grad-blue", "grad-sun", "grad-mint", "grad-violet"][i % 4]}`}>
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/50 bg-white/25"><Icon size={22} /></span>
           <h2 className="mt-5 text-xl font-bold">{title}</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">{copy}</p>
+          <p className="mt-2 text-sm font-medium leading-6 text-white/95">{copy}</p>
         </Link>)}
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
