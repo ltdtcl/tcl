@@ -1,14 +1,17 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ImagePlus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { CategorySelect } from "@/components/category-select";
 import { DESC_MAX, DESC_MIN, EVENT_CATEGORIES, MAX_PHOTOS, MAX_PHOTO_MB, TITLE_MAX, validateEventInput, validatePhoto } from "@/lib/gallery-rules";
 import { todayLocal } from "@/lib/time";
 
 const fileKey = (f: File) => `${f.name}-${f.size}-${f.lastModified}`;
 const PARALLEL = 3;
 
-export function TeamUpload() {
+export function TeamUpload({ categories = [] }: { categories?: string[] }) {
+  const router = useRouter();
   const today = todayLocal();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<string>(EVENT_CATEGORIES[0]);
@@ -20,6 +23,7 @@ export function TeamUpload() {
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
 
+  const options = useMemo(() => [...EVENT_CATEGORIES, ...categories], [categories]);
   const previews = useMemo(() => files.map((f) => ({ key: fileKey(f), name: f.name, url: URL.createObjectURL(f) })), [files]);
   useEffect(() => () => previews.forEach((p) => URL.revokeObjectURL(p.url)), [previews]);
 
@@ -43,7 +47,7 @@ export function TeamUpload() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
+    setError(""); setDone("");
     const problem = validateEventInput({ title, description, date, today });
     if (problem) return setError(problem);
     if (!files.length) return setError("Please add at least one photo.");
@@ -58,7 +62,13 @@ export function TeamUpload() {
       .insert({ title: title.trim(), category, event_date: date, description: description.trim() })
       .select("id")
       .single();
-    if (eventError || !event) { setBusy(false); return setError(eventError?.message ?? "Could not create the event."); }
+    if (eventError || !event) {
+      setBusy(false);
+      const msg = eventError?.message ?? "Could not create the event.";
+      return setError(/check constraint/i.test(msg) && /categor/i.test(msg)
+        ? "The database only accepts the default categories. Run supabase/gallery-manage.sql in Supabase to allow new ones."
+        : msg);
+    }
 
     let uploaded = 0;
     const failed: string[] = [];
@@ -81,24 +91,17 @@ export function TeamUpload() {
       return setError(`No photo could be uploaded. ${failed[0] ?? ""}`);
     }
     if (failed.length) setError(`${failed.length} photo(s) failed: ${failed.join(" · ")}`);
-    setDone(`“${title.trim()}” was submitted with ${uploaded} photo${uploaded > 1 ? "s" : ""}. It is now published in the TCL gallery.`);
+    setDone(`“${title.trim()}” was submitted with ${uploaded} photo${uploaded > 1 ? "s" : ""}. It is now published in the TCL gallery and listed below, where you can edit it.`);
     setTitle(""); setDescription(""); setFiles([]); setDate(today);
+    router.refresh(); // reloads "My events" below
   }
 
-  if (done) {
-    return <main className="min-h-[75vh] bg-[#F4F8FE] py-16"><div className="container max-w-2xl"><div className="card p-7 md:p-10">
-      <p className="eyebrow">TCL team portal</p>
-      <h1 className="mt-3 text-4xl font-bold">Thank you!</h1>
-      <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-4 leading-7 text-emerald-800">{done}</p>
-      {error && <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{error}</p>}
-      <button type="button" onClick={() => { setDone(""); setError(""); }} className="btn btn-primary mt-6">Share another event</button>
-    </div></div></main>;
-  }
-
-  return <main className="min-h-[75vh] bg-[#F4F8FE] py-16"><div className="container max-w-2xl"><div className="card p-7 md:p-10">
+  return <div className="card p-7 md:p-10">
     <p className="eyebrow">TCL team portal</p>
     <h1 className="mt-3 text-4xl font-bold">Share an event.</h1>
     <p className="mt-4 leading-7 text-slate-600">Add the photos of a company celebration, event or team-building activity. Your event will be published directly in the TCL gallery.</p>
+
+    {done && <p role="status" className="mt-6 rounded-xl bg-emerald-50 p-4 leading-7 text-emerald-800">{done}</p>}
 
     <form onSubmit={submit} className="mt-8 grid gap-5">
       <label className="label">Event title
@@ -109,9 +112,9 @@ export function TeamUpload() {
         <label className="label">Date of the event
           <input className="input" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required />
         </label>
-        <label className="label">Category
-          <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>{EVENT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
-        </label>
+        <div className="label">Category
+          <CategorySelect value={category} onChange={setCategory} options={options} />
+        </div>
       </div>
 
       <label className="label">Short description
@@ -142,5 +145,5 @@ export function TeamUpload() {
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <button disabled={busy} className="btn btn-primary w-full">{busy ? progress || "Creating event…" : "Publish event ↗"}</button>
     </form>
-  </div></div></main>;
+  </div>;
 }
