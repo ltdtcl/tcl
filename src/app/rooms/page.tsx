@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { requireViewer } from "@/lib/auth";
 import { Restricted } from "@/components/restricted";
 import { RoomCalendar } from "@/components/room-calendar";
+import { RoomSelect } from "@/components/room-select";
 import { nextWeekday, type Booking, type Room } from "@/lib/rooms";
 import { addDays, isDateStr, todayLocal, toUtc, weekStart } from "@/lib/time";
 
@@ -52,12 +52,16 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
   return <main className="min-h-screen bg-[#F5F8FC] py-10">
     <div className="container">
       <p className="eyebrow">TCL team portal</p>
-      <h1 className="mt-3 text-4xl font-bold md:text-5xl">Meeting room</h1>
-      <p className="mt-3 max-w-2xl text-slate-600">Check availability and book the room online. Times are in Mauritius time. You can cancel your own bookings at any time.</p>
+      <h1 className="mt-3 text-4xl font-bold md:text-5xl">{rooms.length > 1 ? "Meeting rooms" : "Meeting room"}</h1>
+      <p className="mt-3 max-w-2xl text-slate-600">Check availability and book {rooms.length > 1 ? "a room" : "the room"} online. Times are in Mauritius time. You can cancel your own bookings at any time.</p>
 
-      {rooms.length > 1 && <div className="mt-5 flex flex-wrap gap-2">
-        {rooms.map((r) => <Link key={r.id} href={`/rooms?date=${selected}&room=${r.id}${sp.view ? `&view=${sp.view}` : ""}`} className={`btn btn-sm ${r.id === room?.id ? "btn-primary" : "btn-outline"}`}>{r.name}</Link>)}
-      </div>}
+      {/* One room: nothing to choose. Several rooms: a dropdown. */}
+      {rooms.length > 1 && room && <RoomSelect
+        rooms={rooms.map((r) => ({ id: r.id, name: r.name, location: r.location, capacity: r.capacity }))}
+        currentId={room.id}
+        date={selected}
+        view={sp.view}
+      />}
 
       {!room
         ? <p className="card mt-8 p-8 text-slate-600">No meeting room is configured yet. Please contact an administrator.</p>
