@@ -23,7 +23,6 @@ export function TeamUpload({ categories = [] }: { categories?: string[] }) {
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
 
-  const options = useMemo(() => [...EVENT_CATEGORIES, ...categories], [categories]);
   const previews = useMemo(() => files.map((f) => ({ key: fileKey(f), name: f.name, url: URL.createObjectURL(f) })), [files]);
   useEffect(() => () => previews.forEach((p) => URL.revokeObjectURL(p.url)), [previews]);
 
@@ -113,7 +112,7 @@ export function TeamUpload({ categories = [] }: { categories?: string[] }) {
           <input className="input" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required />
         </label>
         <div className="label">Category
-          <CategorySelect value={category} onChange={setCategory} options={options} />
+          <CategorySelect value={category} onChange={setCategory} custom={categories} />
         </div>
       </div>
 
