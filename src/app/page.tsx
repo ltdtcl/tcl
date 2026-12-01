@@ -40,7 +40,7 @@ export default async function Home() {
           </div>
         </div>
         {!banner && <div className="relative mx-auto w-full max-w-3xl pb-6 lg:mr-0">
-          <div className="glass aspect-[4/3] overflow-hidden rounded-[44px]">
+          <div className="glass aspect-video overflow-hidden rounded-[44px]">
             {hero && hero.url ? <img src={hero.url} alt={hero.caption || "TCL team"} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center gap-2 text-sm font-semibold text-white"><Camera size={18} />Team photo</div>}
           </div>
           <div className="animate-float absolute -left-4 bottom-0 rounded-[28px] bg-white px-6 py-4 text-ink shadow-[0_18px_40px_rgba(20,23,46,.3)] sm:-left-8"><p className="gradient-text font-display text-4xl font-extrabold tracking-tight">24/7</p><p className="mt-1 text-xs font-semibold text-slate-600">Customer support</p></div>
