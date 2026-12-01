@@ -29,7 +29,7 @@ export default async function Home() {
         {/* Light tint, strongest behind the text on the left, so the photo itself stays sharp and visible. */}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#2F5BFF]/70 via-[#7A3DFF]/30 to-transparent" />
       </>}
-      <div className={`container relative grid w-full items-center gap-10 lg:grid-cols-[1.1fr_.9fr] ${banner ? "pt-4 md:pt-8" : "pt-12 md:pt-20"}`}>
+      <div className={`relative mx-auto grid w-full max-w-[1680px] items-center gap-10 px-6 sm:px-8 md:px-14 lg:grid-cols-2 lg:gap-14 ${banner ? "pt-4 md:pt-8" : "pt-12 md:pt-20"}`}>
         <div>
           <span className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold"><span className="h-2 w-2 rounded-full bg-[#5CFFB0]" />Tropical Consulting Ltd · Mauritius</span>
           <h1 className="mt-6 text-5xl font-extrabold leading-[1.02] sm:text-6xl lg:text-7xl xl:text-[84px]">Customer support, <span className="text-[#FFE35C]">around the clock.</span></h1>
@@ -39,8 +39,8 @@ export default async function Home() {
             <Link href="/about" className="btn btn-glass !px-6 !py-3.5">About TCL</Link>
           </div>
         </div>
-        {!banner && <div className="relative mx-auto w-full max-w-md pb-6">
-          <div className="glass aspect-[1/1.08] overflow-hidden rounded-[44px]">
+        {!banner && <div className="relative mx-auto w-full max-w-3xl pb-6 lg:mr-0">
+          <div className="glass aspect-[4/3] overflow-hidden rounded-[44px]">
             {hero && hero.url ? <img src={hero.url} alt={hero.caption || "TCL team"} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center gap-2 text-sm font-semibold text-white"><Camera size={18} />Team photo</div>}
           </div>
           <div className="animate-float absolute -left-4 bottom-0 rounded-[28px] bg-white px-6 py-4 text-ink shadow-[0_18px_40px_rgba(20,23,46,.3)] sm:-left-8"><p className="gradient-text font-display text-4xl font-extrabold tracking-tight">24/7</p><p className="mt-1 text-xs font-semibold text-slate-600">Customer support</p></div>
