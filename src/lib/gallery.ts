@@ -1,4 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, hasServiceKey } from "@/lib/supabase/admin";
+
+/**
+ * Only approved photos are read here, and they are meant to be public. Visitors who are not signed in
+ * (most phones) were getting nothing back because of Row Level Security / storage policies, so the
+ * server reads them with the service-role client when SUPABASE_SERVICE_ROLE_KEY is set.
+ */
+async function reader() {
+  if (hasServiceKey()) {
+    try { return createAdminClient(); } catch { /* fall back below */ }
+  }
+  return createClient();
+}
 
 export type GalleryPhoto = { id: string; url?: string; caption: string | null; title: string | null; category: string | null };
 type Ev = { title: string | null; category: string | null };
@@ -7,7 +20,7 @@ type Row = { id: string; storage_path: string; caption: string | null; gallery_e
 export async function getApprovedPhotos(limit?: number): Promise<GalleryPhoto[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return [];
   try {
-    const supabase = await createClient();
+    const supabase = await reader();
     let query = supabase
       .from("gallery_photos")
       .select("id,storage_path,caption,created_at,gallery_events(title,category,event_date)")
@@ -67,7 +80,7 @@ function toEvent(id: string, rows: EventRow[]): GalleryEvent & { sortKey: string
 export async function getApprovedEvents(): Promise<GalleryEvent[]> {
   if (!hasEnv()) return [];
   try {
-    const supabase = await createClient();
+    const supabase = await reader();
     const { data } = await supabase.from("gallery_photos").select(SELECT).eq("status", "approved").order("created_at", { ascending: true });
     const rows = (data ?? []) as unknown as EventRow[];
     const groups = new Map<string, EventRow[]>();
@@ -94,7 +107,7 @@ export async function getEventDetail(id: string): Promise<EventDetail | null> {
   const isGeneral = id === GENERAL_EVENT;
   if (!isGeneral && !/^[0-9a-f-]{36}$/i.test(id)) return null;
   try {
-    const supabase = await createClient();
+    const supabase = await reader();
     let q = supabase.from("gallery_photos").select(SELECT).eq("status", "approved").order("created_at", { ascending: true });
     q = isGeneral ? q.is("event_id", null) : q.eq("event_id", id);
     const { data } = await q;
