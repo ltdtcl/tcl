@@ -30,7 +30,7 @@ export default async function Home() {
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#2F5BFF]/70 via-[#7A3DFF]/30 to-transparent" />
       </>}
       <div className={`relative mx-auto grid w-full max-w-[1680px] items-center gap-10 px-6 sm:px-8 md:px-14 lg:grid-cols-2 lg:gap-14 ${banner ? "pt-4 md:pt-8" : "pt-12 md:pt-20"}`}>
-        <div>
+        <div className="relative z-10">
           <span className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold"><span className="h-2 w-2 rounded-full bg-[#5CFFB0]" />Tropical Consulting Ltd · Mauritius</span>
           <h1 className="mt-6 text-5xl font-extrabold leading-[1.02] sm:text-6xl lg:text-7xl xl:text-[84px]">Customer support, <span className="text-[#FFE35C]">around the clock.</span></h1>
           <p className="mt-6 max-w-lg text-lg font-medium leading-8 text-white/90">We are a Mauritius-based team, part of an international group, delivering service excellence with people at the centre.</p>
@@ -39,9 +39,9 @@ export default async function Home() {
             <Link href="/about" className="btn btn-glass !px-6 !py-3.5">About TCL</Link>
           </div>
         </div>
-        {!banner && <div className="relative mx-auto w-full max-w-3xl pb-6 lg:mr-0">
-          <div className="glass aspect-video overflow-hidden rounded-[44px]">
-            {hero && hero.url ? <img src={hero.url} alt={hero.caption || "TCL team"} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center gap-2 text-sm font-semibold text-white"><Camera size={18} />Team photo</div>}
+        {!banner && <div className="relative mx-auto w-full max-w-3xl pb-6 lg:absolute lg:right-0 lg:top-1/2 lg:mx-0 lg:w-[62%] lg:max-w-none lg:-translate-y-1/2">
+          <div className="glass relative aspect-video overflow-hidden rounded-[44px]">
+            {hero && hero.url ? <><img src={hero.url} alt={hero.caption || "TCL team"} className="h-full w-full object-cover" />{/* Soft blue fade on the left so the headline stays readable where it overlaps the photo. */}<div aria-hidden className="absolute inset-0 hidden bg-gradient-to-r from-[#2F5BFF]/70 via-[#2F5BFF]/15 to-transparent lg:block" /></> : <div className="flex h-full w-full items-center justify-center gap-2 text-sm font-semibold text-white"><Camera size={18} />Team photo</div>}
           </div>
           <div className="animate-float absolute -left-4 bottom-0 rounded-[28px] bg-white px-6 py-4 text-ink shadow-[0_18px_40px_rgba(20,23,46,.3)] sm:-left-8"><p className="gradient-text font-display text-4xl font-extrabold tracking-tight">24/7</p><p className="mt-1 text-xs font-semibold text-slate-600">Customer support</p></div>
           <div className="glass absolute -right-2 top-10 flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white sm:-right-4"><MapPin size={16} />Mauritius</div>
