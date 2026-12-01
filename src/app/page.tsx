@@ -39,12 +39,12 @@ export default async function Home() {
             <Link href="/about" className="btn btn-glass !px-6 !py-3.5">About TCL</Link>
           </div>
         </div>
-        {!banner && <div className="relative mx-auto w-full max-w-3xl pb-6 lg:absolute lg:right-0 lg:top-1/2 lg:mx-0 lg:w-[62%] lg:max-w-none lg:-translate-y-1/2">
+        {!banner && <div className="relative mx-auto w-full max-w-3xl pb-6 lg:absolute lg:right-0 lg:top-1/2 lg:mx-0 lg:w-[54%] lg:max-w-none lg:-translate-y-1/2 xl:w-[60%] 2xl:w-[62%]">
           <div className="glass relative aspect-video overflow-hidden rounded-[44px]">
             {hero && hero.url ? <><img src={hero.url} alt={hero.caption || "TCL team"} className="h-full w-full object-cover" />{/* Soft blue fade on the left so the headline stays readable where it overlaps the photo. */}<div aria-hidden className="absolute inset-0 hidden bg-gradient-to-r from-[#2F5BFF]/70 via-[#2F5BFF]/15 to-transparent lg:block" /></> : <div className="flex h-full w-full items-center justify-center gap-2 text-sm font-semibold text-white"><Camera size={18} />Team photo</div>}
           </div>
-          <div className="animate-float absolute -left-4 bottom-0 rounded-[28px] bg-white px-6 py-4 text-ink shadow-[0_18px_40px_rgba(20,23,46,.3)] sm:-left-8"><p className="gradient-text font-display text-4xl font-extrabold tracking-tight">24/7</p><p className="mt-1 text-xs font-semibold text-slate-600">Customer support</p></div>
-          <div className="glass absolute -right-2 top-10 flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white sm:-right-4"><MapPin size={16} />Mauritius</div>
+          <div className="animate-float absolute -left-4 bottom-0 rounded-[28px] bg-white px-6 py-4 text-ink shadow-[0_18px_40px_rgba(20,23,46,.3)] sm:-left-8 lg:left-6"><p className="gradient-text font-display text-4xl font-extrabold tracking-tight">24/7</p><p className="mt-1 text-xs font-semibold text-slate-600">Customer support</p></div>
+          <div className="glass absolute right-4 top-4 flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white sm:right-5 sm:top-5"><MapPin size={16} />Mauritius</div>
         </div>}
       </div>
     </section>
