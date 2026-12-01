@@ -39,7 +39,7 @@ export function Header() {
       {/* Logo sits outside the white pill, top-left. Absolute so the header keeps its 56px height (the hero slides up behind it). */}
       <Link href="/" aria-label="Tropical Consulting, home" className="absolute left-0 top-0 flex w-[72px] flex-col items-center gap-0.5 text-center">
         <Image src="/tcl-logo.png" alt="" width={665} height={688} priority className="h-12 w-auto" />
-        <span className={`text-[10px] font-extrabold leading-[1.1] ${onAurora ? "text-white [text-shadow:0_1px_3px_rgba(20,23,46,.4)]" : "text-ink"}`}>Tropical Consulting</span>
+        <span className={`text-[13px] font-extrabold leading-[1.1] ${onAurora ? "text-white [text-shadow:0_1px_3px_rgba(20,23,46,.4)]" : "text-ink"}`}>Tropical Consulting</span>
       </Link>
       <div className="ml-auto flex h-14 w-fit items-center gap-2 rounded-full border border-white/60 bg-white/90 pl-2 pr-2 lg:pl-3 shadow-[0_8px_30px_rgba(80,50,200,.14)] backdrop-blur">
         <nav className="hidden items-center gap-1 lg:flex">
