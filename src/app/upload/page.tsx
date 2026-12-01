@@ -5,6 +5,7 @@ import { Restricted } from "@/components/restricted";
 import { TeamUpload } from "@/components/team-upload";
 import { MyEvents, type MyEvent } from "@/components/my-events";
 import { isDefaultCategory, mergeCategories } from "@/lib/gallery-rules";
+import { getHomeHeroId } from "@/lib/site-settings";
 
 export const metadata = { title: "Share an event | TCL" };
 
@@ -51,6 +52,6 @@ export default async function UploadPage() {
   return <main className="min-h-[75vh] bg-mist py-10 sm:py-16"><div className="container grid max-w-2xl gap-8">
     <div><Link href="/hr" className="btn btn-outline btn-sm"><ArrowLeft size={14} />Human resources</Link></div>
     <TeamUpload categories={categories} />
-    <MyEvents events={events} categories={categories} />
+    <MyEvents events={events} categories={categories} homePhotoId={await getHomeHeroId()} />
   </div></main>;
 }

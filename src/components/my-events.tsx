@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Pencil, Trash2 } from "lucide-react";
+import { Home, ImagePlus, Pencil, Trash2 } from "lucide-react";
+import { setHomePhoto } from "@/app/upload/actions";
 import { createClient } from "@/lib/supabase/client";
 import { CategorySelect } from "@/components/category-select";
 import { DESC_MAX, DESC_MIN, EVENT_CATEGORIES, MAX_PHOTOS, MAX_PHOTO_MB, TITLE_MAX, validateEventInput, validatePhoto } from "@/lib/gallery-rules";
@@ -54,14 +55,16 @@ function EventEditor({ ev, categories, onSave, onCancel }: {
   </form>;
 }
 
-export function MyEvents({ events: initial, categories }: { events: MyEvent[]; categories: string[] }) {
+export function MyEvents({ events: initial, categories, homePhotoId }: { events: MyEvent[]; categories: string[]; homePhotoId: string | null }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [events, setEvents] = useState(initial);
+  const [homeId, setHomeId] = useState<string | null>(homePhotoId);
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ id: string; text: string; ok: boolean } | null>(null);
 
+  useEffect(() => setHomeId(homePhotoId), [homePhotoId]);
   useEffect(() => setEvents(initial), [initial]); // refreshed by the server after a new event is published
 
   const say = (id: string, text: string, ok = false) => setNote({ id, text, ok });
@@ -113,6 +116,16 @@ export function MyEvents({ events: initial, categories }: { events: MyEvent[]; c
     say(ev.id, [added.length ? `${added.length} photo(s) added.` : "", ...problems].filter(Boolean).join(" "), added.length > 0 && problems.length === 0);
   }
 
+  async function toggleHome(ev: MyEvent, p: MyPhoto) {
+    const next = homeId === p.id ? null : p.id; // clicking the current home photo removes it
+    setBusy(ev.id); setNote(null);
+    const res = await setHomePhoto(next);
+    setBusy(null);
+    if (!res.ok) return say(ev.id, res.error ?? "The home page could not be updated.");
+    setHomeId(next);
+    say(ev.id, next ? "This photo is now shown on the home page." : "The photo was removed from the home page.", true);
+  }
+
   async function removePhoto(ev: MyEvent, p: MyPhoto) {
     if (ev.photos.length <= 1) return say(ev.id, "An event needs at least one photo. Add another photo first, or delete the whole event.");
     if (!window.confirm("Delete this photo permanently?")) return;
@@ -147,6 +160,7 @@ export function MyEvents({ events: initial, categories }: { events: MyEvent[]; c
     <p className="eyebrow">My events</p>
     <h2 className="mt-3 text-3xl font-bold">Events I shared.</h2>
     <p className="mt-3 leading-7 text-slate-600">Edit the details of an event, add photos, delete photos, or delete the whole event. Changes are visible in the public gallery straight away.</p>
+    <p className="mt-2 flex items-start gap-2 text-sm leading-6 text-slate-500"><Home size={16} className="mt-1 shrink-0 text-brand" /><span>Click the <strong className="font-semibold text-slate-700">house icon</strong> on a photo to display it on the home page, in the large blue banner. Only one photo is shown there at a time: choosing another one replaces it, and clicking the same icon again removes it.</span></p>
 
     <div className="mt-6 grid gap-5">
       {events.length === 0 && <p className="rounded-xl bg-mist p-6 text-center text-sm text-slate-500">You have not shared any event yet. Use the form above to publish your first one.</p>}
@@ -183,6 +197,10 @@ export function MyEvents({ events: initial, categories }: { events: MyEvent[]; c
             {ev.photos.map((p) => <li key={p.id} className="group relative aspect-square overflow-hidden rounded-xl bg-sky">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {p.url && <img src={p.url} alt="" loading="lazy" className="h-full w-full object-cover" />}
+              <button type="button" disabled={working} onClick={() => toggleHome(ev, p)} title={homeId === p.id ? "Remove from the home page" : "Show on the home page"} aria-pressed={homeId === p.id}
+                className={`absolute left-1 top-1 flex h-9 w-9 items-center justify-center rounded-full shadow sm:h-7 sm:w-7 ${homeId === p.id ? "bg-brand text-white" : "bg-white/95 text-brand sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus:opacity-100"}`}>
+                <Home size={14} /><span className="sr-only">{homeId === p.id ? "Remove from the home page" : "Show on the home page"}</span>
+              </button>
               {p.canDelete && <button type="button" disabled={working} onClick={() => removePhoto(ev, p)} title="Delete photo"
                 className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center sm:h-7 sm:w-7 rounded-full bg-white/95 text-red-700 shadow sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus:opacity-100">
                 <Trash2 size={14} /><span className="sr-only">Delete photo</span>

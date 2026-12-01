@@ -3,6 +3,7 @@ import { ArrowRight, Globe2, Users2, Sparkles, Headphones, MapPin, Camera } from
 import { Reveal } from "@/components/reveal";
 import { getApprovedPhotos } from "@/lib/gallery";
 import { services } from "@/lib/content";
+import { getHomeHeroPhoto } from "@/lib/site-settings";
 
 const why = [
   { icon: Globe2, label: "International perspective", grad: "from-[#2F5BFF] to-[#22D3EE]" },
@@ -13,13 +14,20 @@ const why = [
 const tileBg = ["from-[#9DB6FF] to-[#C9B8FF]", "from-[#FFD0A8] to-[#FFB0CE]", "from-[#A8F0DC] to-[#9DE3FF]"];
 
 export default async function Home() {
-  const photos = await getApprovedPhotos(4);
+  const banner = await getHomeHeroPhoto();
+  // The banner photo is not repeated in the cards below.
+  const photos = (await getApprovedPhotos(5)).filter((p) => p.id !== banner?.id).slice(0, 4);
   const hero = photos[0];
   const strip = photos.slice(1, 4);
   return <main>
     {/* The hero slides up behind the floating header (header: mt-3 + h-14 = 68px). */}
     <section className="aurora -mt-[68px] rounded-b-[48px] pb-20 pt-[68px] md:rounded-b-[64px]">
-      <div className="container grid items-center gap-10 pt-12 md:pt-20 lg:grid-cols-[1.1fr_.9fr]">
+      {banner && <>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={banner.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-[#2F5BFF]/80 via-[#7A3DFF]/70 to-[#FF4F8B]/60" />
+      </>}
+      <div className="container relative grid items-center gap-10 pt-12 md:pt-20 lg:grid-cols-[1.1fr_.9fr]">
         <div>
           <span className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold"><span className="h-2 w-2 rounded-full bg-[#5CFFB0]" />Tropical Consulting Ltd · Mauritius</span>
           <h1 className="mt-6 text-5xl font-extrabold leading-[1.02] sm:text-6xl lg:text-7xl xl:text-[84px]">Customer support, <span className="text-[#FFE35C]">around the clock.</span></h1>
