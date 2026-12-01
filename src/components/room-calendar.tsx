@@ -1,0 +1,233 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Plus, Users, X } from "lucide-react";
+import { ConfirmButton } from "@/components/confirm-button";
+import { RoomBookingForm } from "@/components/room-booking-form";
+import { cancelBooking } from "@/app/rooms/actions";
+import { CLOSE_TIME, OPEN_TIME, type Booking } from "@/lib/rooms";
+import { addDays, fmtDay, fmtTime, localDate, todayLocal } from "@/lib/time";
+
+type View = "week" | "day";
+type Draft = { date: string; start: string; end: string };
+
+const HOUR_PX = 48;
+const SNAP = 15; // minutes
+const DEFAULT_LEN = 60;
+const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const START = toMin(OPEN_TIME);
+const END = toMin(CLOSE_TIME);
+const GRID_H = ((END - START) / 60) * HOUR_PX;
+const y = (min: number) => ((min - START) / 60) * HOUR_PX;
+const bookingMin = (iso: string) => toMin(fmtTime(iso));
+
+function Modal({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close.current(); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, []);
+  return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-4 sm:items-center" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div role="dialog" aria-modal="true" aria-label={label} className="relative my-6 w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+      <button type="button" onClick={onClose} className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-mist text-slate-600 hover:text-ink"><X size={16} /><span className="sr-only">Close</span></button>
+      {children}
+    </div>
+  </div>;
+}
+
+export function RoomCalendar(props: {
+  room: { id: string; name: string; capacity: number };
+  multiRoom: boolean;
+  bookings: Booking[];
+  selectedDate: string;
+  weekStartDate: string;
+  initialView: View | null;
+  viewer: { id: string; isAdmin: boolean; department: string | null };
+}) {
+  const router = useRouter();
+  const { room, bookings, selectedDate, weekStartDate, viewer } = props;
+  const today = todayLocal();
+  const [view, setView] = useState<View>(props.initialView ?? "week");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [detail, setDetail] = useState<Booking | null>(null);
+  const [hover, setHover] = useState<{ date: string; min: number } | null>(null);
+  const [nowMin, setNowMin] = useState<number | null>(null);
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // On a phone, open on the day view unless the URL says otherwise.
+  useEffect(() => {
+    if (!props.initialView && window.matchMedia("(max-width: 767px)").matches) setView("day");
+  }, [props.initialView]);
+
+  useEffect(() => {
+    const tick = () => setNowMin(toMin(fmtTime(new Date().toISOString())));
+    tick();
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const roomQs = props.multiRoom ? `&room=${room.id}` : "";
+  const go = useCallback((date: string, v: View, replace = false) => {
+    const url = `/rooms?date=${date}&view=${v}${roomQs}`;
+    if (replace) router.replace(url, { scroll: false }); else router.push(url, { scroll: false });
+  }, [router, roomQs]);
+
+  const days = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(weekStartDate, i)) : [selectedDate];
+  const step = view === "week" ? 7 : 1;
+  const label = view === "week"
+    ? `${fmtDay(days[0], { day: "numeric", month: "short" })} – ${fmtDay(days[6], { day: "numeric", month: "short", year: "numeric" })}`
+    : fmtDay(selectedDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  const isPast = (date: string, startMin: number) => date < today || (date === today && nowMin !== null && startMin < nowMin);
+
+  function slotFromClick(date: string, e: React.MouseEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const raw = START + Math.floor(((e.clientY - rect.top) / HOUR_PX) * (60 / SNAP)) * SNAP;
+    return Math.max(START, Math.min(raw, END - SNAP));
+  }
+
+  function openSlot(date: string, start: number) {
+    if (isPast(date, start)) return;
+    const end = Math.min(start + DEFAULT_LEN, END);
+    setDraft({ date, start: hhmm(start), end: hhmm(end) });
+  }
+
+  function openBookButton() {
+    let date = selectedDate < today ? today : selectedDate;
+    let start = START;
+    if (date === today && nowMin !== null) start = Math.max(START, Math.ceil(nowMin / 30) * 30);
+    if (start + DEFAULT_LEN > END) {
+      if (date === today) { date = addDays(today, 1); start = START; } else start = END - DEFAULT_LEN;
+    }
+    setDraft({ date, start: hhmm(start), end: hhmm(start + DEFAULT_LEN) });
+  }
+
+  function done(message: string) {
+    setDraft(null);
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 5000);
+  }
+
+  const hours = Array.from({ length: (END - START) / 60 + 1 }, (_, i) => START + i * 60);
+
+  return <section aria-label="Meeting room calendar" className="mt-8">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => go(addDays(selectedDate, -step), view)} aria-label={view === "week" ? "Previous week" : "Previous day"} className="btn btn-outline btn-sm !px-3"><ChevronLeft size={16} /></button>
+        <button type="button" onClick={() => go(today, view)} className="btn btn-outline btn-sm">Today</button>
+        <button type="button" onClick={() => go(addDays(selectedDate, step), view)} aria-label={view === "week" ? "Next week" : "Next day"} className="btn btn-outline btn-sm !px-3"><ChevronRight size={16} /></button>
+        <h2 className="ml-1 text-lg font-bold md:text-xl">{label}</h2>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="inline-flex overflow-hidden rounded-full border border-[#D5DBEA] bg-white text-[13px] font-semibold">
+          {(["week", "day"] as const).map((v) => <button key={v} type="button" onClick={() => { setView(v); go(selectedDate, v, true); }}
+            className={`px-4 py-2 ${view === v ? "bg-sky text-brand" : "text-slate-600 hover:bg-mist"}`}>{v === "week" ? "Week" : "Day"}</button>)}
+        </div>
+        <button type="button" onClick={openBookButton} className="btn btn-primary btn-sm"><CalendarPlus size={16} />Book the room</button>
+      </div>
+    </div>
+
+    {toast && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{toast}</p>}
+
+    <div className="card overflow-hidden !rounded-2xl">
+      <div className="grid border-b border-line" style={{ gridTemplateColumns: `48px repeat(${days.length},minmax(0,1fr))` }}>
+        <div />
+        {days.map((d) => {
+          const isToday = d === today;
+          return <button key={d} type="button" onClick={() => { if (view === "week") { setView("day"); go(d, "day", true); } }}
+            className={`py-2 text-center text-xs text-slate-500 ${view === "week" ? "hover:bg-mist" : "cursor-default"}`}>
+            <span className="block uppercase tracking-wide">{fmtDay(d, { weekday: "short" })}</span>
+            <span className={`mx-auto mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-lg font-semibold ${isToday ? "bg-brand text-white" : "text-ink"}`}>{fmtDay(d, { day: "numeric" })}</span>
+          </button>;
+        })}
+      </div>
+
+      <div className="grid pt-3" style={{ gridTemplateColumns: `48px repeat(${days.length},minmax(0,1fr))` }}>
+        <div className="relative" style={{ height: GRID_H }}>
+          {hours.map((m) => <span key={m} className="absolute right-2 -translate-y-1/2 text-[11px] text-slate-400" style={{ top: y(m) }}>{hhmm(m)}</span>)}
+        </div>
+
+        {days.map((d) => {
+          const list = bookings.filter((b) => localDate(b.start_at) === d);
+          const weekend = new Date(`${d}T12:00:00Z`).getUTCDay() % 6 === 0;
+          const isToday = d === today;
+          return <div key={d}
+            className={`relative cursor-pointer border-l border-line ${d < today ? "bg-slate-50" : isToday ? "bg-sky/40" : weekend ? "bg-[#FAFBFE]" : ""}`}
+            style={{ height: GRID_H }}
+            onMouseMove={(e) => { const m = slotFromClick(d, e); setHover((h) => (h && h.date === d && h.min === m ? h : { date: d, min: m })); }}
+            onMouseLeave={() => setHover(null)}
+            onClick={(e) => openSlot(d, slotFromClick(d, e))}
+            >
+            {hours.map((m) => <div key={m} className="pointer-events-none absolute inset-x-0 border-t border-line" style={{ top: y(m) }} />)}
+
+            {hover && hover.date === d && !isPast(d, hover.min) && (() => {
+              const end = Math.min(hover.min + DEFAULT_LEN, END);
+              return <div className="pointer-events-none absolute inset-x-0.5 flex items-center justify-center gap-1 rounded-lg border-2 border-dashed border-brand/50 text-[11px] font-semibold text-brand"
+                style={{ top: y(hover.min), height: ((end - hover.min) / 60) * HOUR_PX - 2 }}><Plus size={12} />{hhmm(hover.min)}</div>;
+            })()}
+
+            {list.map((b) => {
+              const s = Math.max(bookingMin(b.start_at), START);
+              const e = Math.min(bookingMin(b.end_at), END);
+              const h = Math.max(((e - s) / 60) * HOUR_PX - 2, 20);
+              const mine = b.organizer_id === viewer.id;
+              return <button key={b.id} type="button" onClick={(ev) => { ev.stopPropagation(); setDetail(b); }}
+                className={`absolute inset-x-0.5 z-[1] overflow-hidden rounded-lg border px-1.5 py-1 text-left text-[11px] leading-tight ${mine ? "border-[#BFD0FF] bg-sky text-[#1E3FB8]" : "border-slate-200 bg-slate-100 text-ink"} hover:brightness-95`}
+                style={{ top: y(s), height: h }}>
+                <span className="block truncate font-semibold">{b.title}</span>
+                {h >= 34 && <span className="block truncate opacity-80">{fmtTime(b.start_at)} – {fmtTime(b.end_at)}</span>}
+                {h >= 52 && <span className="block truncate opacity-70">{b.organizer_name}</span>}
+              </button>;
+            })}
+
+            {isToday && nowMin !== null && nowMin >= START && nowMin <= END && <div className="pointer-events-none absolute inset-x-0 z-[2] border-t-2 border-red-500" style={{ top: y(nowMin) }}>
+              <span className="absolute -left-1 -top-[5px] h-2 w-2 rounded-full bg-red-500" />
+            </div>}
+          </div>;
+        })}
+      </div>
+
+      <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-3 text-xs text-slate-500">
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-sky ring-1 ring-[#BFD0FF]" />Your bookings</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-slate-100 ring-1 ring-slate-200" />Booked by others</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded border-2 border-dashed border-brand/50" />Click an empty slot to book · open {OPEN_TIME}–{CLOSE_TIME}</span>
+      </div>
+    </div>
+
+    {draft && <Modal label="Book the meeting room" onClose={() => setDraft(null)}>
+      <RoomBookingForm key={`${draft.date}-${draft.start}`} roomId={room.id} roomName={room.name} capacity={room.capacity}
+        defaultDate={draft.date} minDate={today} defaultStart={draft.start} defaultEnd={draft.end}
+        defaultDepartment={viewer.department} onSuccess={done} />
+    </Modal>}
+
+    {detail && (() => {
+      const b = detail;
+      const mine = b.organizer_id === viewer.id;
+      const canCancel = (mine || viewer.isAdmin) && new Date(b.end_at).getTime() > Date.now();
+      return <Modal label="Booking details" onClose={() => setDetail(null)}>
+        <p className="eyebrow">{mine ? "Your booking" : "Booking"}</p>
+        <h2 className="mt-2 break-words pr-10 text-2xl font-bold">{b.title}</h2>
+        <ul className="mt-4 grid gap-2 text-sm text-slate-600">
+          <li className="flex items-center gap-2"><Clock size={15} className="text-brand" />{fmtDay(localDate(b.start_at), { weekday: "long", day: "numeric", month: "long" })} · {fmtTime(b.start_at)} – {fmtTime(b.end_at)}</li>
+          <li className="flex items-center gap-2"><Users size={15} className="text-brand" />{b.attendees} attendee{b.attendees > 1 ? "s" : ""}</li>
+          <li>Booked by <strong className="text-ink">{b.organizer_name}</strong>{b.department ? ` · ${b.department}` : ""}</li>
+        </ul>
+        {b.notes && <p className="mt-4 break-words rounded-xl bg-mist p-3 text-sm leading-6 text-slate-600">{b.notes}</p>}
+        <div className="mt-6 flex flex-wrap gap-2">
+          {canCancel && <form action={async (fd: FormData) => { await cancelBooking(fd); setDetail(null); }}>
+            <input type="hidden" name="id" value={b.id} />
+            <ConfirmButton message={`Cancel “${b.title}”?`} className="btn btn-outline btn-sm !border-red-200 !text-red-700">Cancel booking</ConfirmButton>
+          </form>}
+          <button type="button" onClick={() => setDetail(null)} className="btn btn-outline btn-sm">Close</button>
+        </div>
+      </Modal>;
+    })()}
+  </section>;
+}
