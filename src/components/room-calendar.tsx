@@ -5,10 +5,10 @@ import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Plus, Users, X } from "
 import { ConfirmButton } from "@/components/confirm-button";
 import { RoomBookingForm } from "@/components/room-booking-form";
 import { cancelBooking } from "@/app/rooms/actions";
-import { CLOSE_TIME, OPEN_TIME, type Booking } from "@/lib/rooms";
-import { addDays, fmtDay, fmtTime, localDate, todayLocal } from "@/lib/time";
+import { CLOSE_TIME, followingWeekday, isWeekend, nextWeekday, OPEN_TIME, prevWeekday, type Booking } from "@/lib/rooms";
+import { addDays, fmtDay, fmtTime, localDate, todayLocal, weekStart } from "@/lib/time";
 
-type View = "week" | "day";
+type View = "week" | "day" | "month";
 type Draft = { date: string; start: string; end: string };
 
 const HOUR_PX = 48;
@@ -21,6 +21,11 @@ const END = toMin(CLOSE_TIME);
 const GRID_H = ((END - START) / 60) * HOUR_PX;
 const y = (min: number) => ((min - START) / 60) * HOUR_PX;
 const bookingMin = (iso: string) => toMin(fmtTime(iso));
+const VIEWS: { id: View; label: string }[] = [{ id: "week", label: "Week" }, { id: "day", label: "Day" }, { id: "month", label: "Month" }];
+const shiftMonth = (date: string, n: number) => {
+  const [yy, mm] = date.split("-").map(Number);
+  return new Date(Date.UTC(yy, mm - 1 + n, 1, 12)).toISOString().slice(0, 10);
+};
 
 function Modal({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   const close = useRef(onClose);
@@ -78,11 +83,28 @@ export function RoomCalendar(props: {
     if (replace) router.replace(url, { scroll: false }); else router.push(url, { scroll: false });
   }, [router, roomQs]);
 
-  const days = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(weekStartDate, i)) : [selectedDate];
-  const step = view === "week" ? 7 : 1;
+  const days = view === "week" ? Array.from({ length: 5 }, (_, i) => addDays(weekStartDate, i)) : [nextWeekday(selectedDate)];
   const label = view === "week"
-    ? `${fmtDay(days[0], { day: "numeric", month: "short" })} – ${fmtDay(days[6], { day: "numeric", month: "short", year: "numeric" })}`
-    : fmtDay(selectedDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    ? `${fmtDay(days[0], { day: "numeric", month: "short" })} – ${fmtDay(days[4], { day: "numeric", month: "short", year: "numeric" })}`
+    : view === "day"
+      ? fmtDay(days[0], { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      : fmtDay(selectedDate, { month: "long", year: "numeric" });
+  const prevDate = view === "week" ? addDays(selectedDate, -7) : view === "day" ? prevWeekday(days[0]) : shiftMonth(selectedDate, -1);
+  const nextDate = view === "week" ? addDays(selectedDate, 7) : view === "day" ? followingWeekday(days[0]) : shiftMonth(selectedDate, 1);
+  const unit = view === "week" ? "week" : view === "day" ? "day" : "month";
+
+  // Month grid: Monday–Friday rows, only the weeks that contain a weekday of this month.
+  const monthPrefix = selectedDate.slice(0, 7);
+  const weeks: string[][] = [];
+  if (view === "month") {
+    const first = `${monthPrefix}-01`;
+    const [yy, mm] = monthPrefix.split("-").map(Number);
+    const last = new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10);
+    for (let mon = weekStart(first); mon <= last; mon = addDays(mon, 7)) {
+      const row = Array.from({ length: 5 }, (_, i) => addDays(mon, i));
+      if (row.some((d) => d.startsWith(monthPrefix))) weeks.push(row);
+    }
+  }
 
   const isPast = (date: string, startMin: number) => date < today || (date === today && nowMin !== null && startMin < nowMin);
 
@@ -98,15 +120,18 @@ export function RoomCalendar(props: {
     setDraft({ date, start: hhmm(start), end: hhmm(end) });
   }
 
-  function openBookButton() {
-    let date = selectedDate < today ? today : selectedDate;
+  function draftFor(date: string): Draft | null {
+    let d = isWeekend(date) ? nextWeekday(date) : date;
+    if (d < today) d = nextWeekday(today);
     let start = START;
-    if (date === today && nowMin !== null) start = Math.max(START, Math.ceil(nowMin / 30) * 30);
+    if (d === today && nowMin !== null) start = Math.max(START, Math.ceil(nowMin / 30) * 30);
     if (start + DEFAULT_LEN > END) {
-      if (date === today) { date = addDays(today, 1); start = START; } else start = END - DEFAULT_LEN;
+      if (d === today) { d = followingWeekday(today); start = START; } else start = END - DEFAULT_LEN;
     }
-    setDraft({ date, start: hhmm(start), end: hhmm(start + DEFAULT_LEN) });
+    return { date: d, start: hhmm(start), end: hhmm(start + DEFAULT_LEN) };
   }
+
+  const openBookButton = () => setDraft(draftFor(view === "day" ? days[0] : selectedDate));
 
   function done(message: string) {
     setDraft(null);
@@ -120,15 +145,15 @@ export function RoomCalendar(props: {
   return <section aria-label="Meeting room calendar" className="mt-8">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => go(addDays(selectedDate, -step), view)} aria-label={view === "week" ? "Previous week" : "Previous day"} className="btn btn-outline btn-sm !px-3"><ChevronLeft size={16} /></button>
+        <button type="button" onClick={() => go(prevDate, view)} aria-label={`Previous ${unit}`} className="btn btn-outline btn-sm !px-3"><ChevronLeft size={16} /></button>
         <button type="button" onClick={() => go(today, view)} className="btn btn-outline btn-sm">Today</button>
-        <button type="button" onClick={() => go(addDays(selectedDate, step), view)} aria-label={view === "week" ? "Next week" : "Next day"} className="btn btn-outline btn-sm !px-3"><ChevronRight size={16} /></button>
+        <button type="button" onClick={() => go(nextDate, view)} aria-label={`Next ${unit}`} className="btn btn-outline btn-sm !px-3"><ChevronRight size={16} /></button>
         <h2 className="ml-1 text-lg font-bold md:text-xl">{label}</h2>
       </div>
       <div className="flex items-center gap-2">
         <div className="inline-flex overflow-hidden rounded-full border border-[#D5DBEA] bg-white text-[13px] font-semibold">
-          {(["week", "day"] as const).map((v) => <button key={v} type="button" onClick={() => { setView(v); go(selectedDate, v, true); }}
-            className={`px-4 py-2 ${view === v ? "bg-sky text-brand" : "text-slate-600 hover:bg-mist"}`}>{v === "week" ? "Week" : "Day"}</button>)}
+          {VIEWS.map((v) => <button key={v.id} type="button" onClick={() => { setView(v.id); go(selectedDate, v.id, true); }}
+            className={`px-4 py-2 ${view === v.id ? "bg-sky text-brand" : "text-slate-600 hover:bg-mist"}`}>{v.label}</button>)}
         </div>
         <button type="button" onClick={openBookButton} className="btn btn-primary btn-sm"><CalendarPlus size={16} />Book the room</button>
       </div>
@@ -137,6 +162,32 @@ export function RoomCalendar(props: {
     {toast && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{toast}</p>}
 
     <div className="card overflow-hidden !rounded-2xl">
+      {view === "month" ? <div>
+        <div className="grid grid-cols-5 border-b border-line">
+          {weeks[0]?.map((d) => <div key={d} className="py-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-500">{fmtDay(d, { weekday: "short" })}</div>)}
+        </div>
+        {weeks.map((row) => <div key={row[0]} className="grid grid-cols-5">
+          {row.map((d) => {
+            const inMonth = d.startsWith(monthPrefix);
+            const list = bookings.filter((b) => localDate(b.start_at) === d);
+            const past = d < today;
+            const shown = list.slice(0, 3);
+            return <div key={d} onClick={() => { if (!past) setDraft(draftFor(d)); }}
+              className={`min-h-[96px] border-l border-t border-line p-1.5 first:border-l-0 md:min-h-[116px] ${past || !inMonth ? "bg-slate-50" : "cursor-pointer hover:bg-sky/30"} ${d === today ? "!bg-sky/40" : ""}`}>
+              <button type="button" onClick={(e) => { e.stopPropagation(); setView("day"); go(d, "day"); }}
+                className={`mb-1 flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${d === today ? "bg-brand text-white" : inMonth ? "text-ink hover:bg-mist" : "text-slate-400"}`}>{fmtDay(d, { day: "numeric" })}</button>
+              <div className={`grid gap-1 ${inMonth ? "" : "opacity-60"}`}>
+                {shown.map((b) => <button key={b.id} type="button" onClick={(e) => { e.stopPropagation(); setDetail(b); }}
+                  className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight ${b.organizer_id === viewer.id ? "bg-sky text-[#1E3FB8]" : "bg-slate-100 text-ink"}`}>
+                  <span className="font-semibold">{fmtTime(b.start_at)}</span> {b.title}
+                </button>)}
+                {list.length > shown.length && <button type="button" onClick={(e) => { e.stopPropagation(); setView("day"); go(d, "day"); }}
+                  className="text-left text-[11px] font-semibold text-brand hover:underline">+{list.length - shown.length} more</button>}
+              </div>
+            </div>;
+          })}
+        </div>)}
+      </div> : <>
       <div className="grid border-b border-line" style={{ gridTemplateColumns: `48px repeat(${days.length},minmax(0,1fr))` }}>
         <div />
         {days.map((d) => {
@@ -156,10 +207,9 @@ export function RoomCalendar(props: {
 
         {days.map((d) => {
           const list = bookings.filter((b) => localDate(b.start_at) === d);
-          const weekend = new Date(`${d}T12:00:00Z`).getUTCDay() % 6 === 0;
           const isToday = d === today;
           return <div key={d}
-            className={`relative cursor-pointer border-l border-line ${d < today ? "bg-slate-50" : isToday ? "bg-sky/40" : weekend ? "bg-[#FAFBFE]" : ""}`}
+            className={`relative cursor-pointer border-l border-line ${d < today ? "bg-slate-50" : isToday ? "bg-sky/40" : ""}`}
             style={{ height: GRID_H }}
             onMouseMove={(e) => { const m = slotFromClick(d, e); setHover((h) => (h && h.date === d && h.min === m ? h : { date: d, min: m })); }}
             onMouseLeave={() => setHover(null)}
@@ -193,6 +243,8 @@ export function RoomCalendar(props: {
           </div>;
         })}
       </div>
+
+      </>}
 
       <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-3 text-xs text-slate-500">
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-sky ring-1 ring-[#BFD0FF]" />Your bookings</span>
