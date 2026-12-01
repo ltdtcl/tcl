@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireViewer } from "@/lib/auth";
 import { Restricted } from "@/components/restricted";
 import { RoomCalendar } from "@/components/room-calendar";
-import type { Booking, Room } from "@/lib/rooms";
+import { nextWeekday, type Booking, type Room } from "@/lib/rooms";
 import { addDays, isDateStr, todayLocal, toUtc, weekStart } from "@/lib/time";
 
 export const metadata = { title: "Meeting room booking | TCL" };
@@ -15,8 +15,22 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
   if (!viewer.canBook) return <Restricted what="the meeting room booking" />;
 
   const today = todayLocal();
-  const selected = isDateStr(sp.date) ? sp.date : isDateStr(sp.week) ? sp.week : today;
+  const view = sp.view === "day" || sp.view === "month" ? sp.view : "week";
+  const requested = isDateStr(sp.date) ? sp.date : isDateStr(sp.week) ? sp.week : today;
+  // Saturdays and Sundays do not exist in the calendar: jump to the following Monday.
+  const selected = view === "month" ? requested : nextWeekday(requested);
   const week = weekStart(selected);
+
+  // Data range: the visible week, or the whole month grid (from the Monday before the 1st).
+  let from = week;
+  let to = addDays(week, 7);
+  if (view === "month") {
+    const [y, m] = selected.split("-").map(Number);
+    const first = `${selected.slice(0, 8)}01`;
+    const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    from = weekStart(first);
+    to = addDays(weekStart(last), 7);
+  }
 
   const { data: roomRows } = await supabase.from("rooms").select("id,name,location,capacity").order("name");
   const rooms = (roomRows ?? []) as Room[];
@@ -29,8 +43,8 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
       .select("id,room_id,title,department,attendees,notes,organizer_id,organizer_name,start_at,end_at,status")
       .eq("room_id", room.id)
       .eq("status", "confirmed")
-      .gte("start_at", toUtc(week, "00:00").toISOString())
-      .lt("start_at", toUtc(addDays(week, 7), "00:00").toISOString())
+      .gte("start_at", toUtc(from, "00:00").toISOString())
+      .lt("start_at", toUtc(to, "00:00").toISOString())
       .order("start_at");
     bookings = (data ?? []) as Booking[];
   }
@@ -53,7 +67,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
             bookings={bookings}
             selectedDate={selected}
             weekStartDate={week}
-            initialView={sp.view === "day" ? "day" : sp.view === "week" ? "week" : null}
+            initialView={sp.view === "day" || sp.view === "week" || sp.view === "month" ? sp.view : null}
             viewer={{ id: viewer.id, isAdmin: viewer.isAdmin, department: viewer.department }}
           />}
     </div>
