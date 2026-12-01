@@ -20,6 +20,8 @@ export function Header() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  // Public pages open on the coloured banner; the team portal and admin pages open on a light background.
+  const onAurora = !(isActive(path, "/portal") || path.startsWith("/admin"));
 
   useEffect(() => { setOpen(false); }, [path]);
 
@@ -32,14 +34,14 @@ export function Header() {
     return () => { alive = false; sub.subscription.unsubscribe(); };
   }, [path]);
 
-  return <header className="sticky top-3 z-50 mt-3">
+  return <header className="relative z-50 mt-3">
     <div className="container relative">
       {/* Logo sits outside the white pill, top-left. Absolute so the header keeps its 56px height (the hero slides up behind it). */}
       <Link href="/" aria-label="Tropical Consulting, home" className="absolute left-0 top-0 flex w-[72px] flex-col items-center gap-0.5 text-center">
-        <Image src="/tcl-logo.png" alt="" width={665} height={688} priority className="h-12 w-auto drop-shadow-[0_0_6px_rgba(255,255,255,0.95)]" />
-        <span className="text-[10px] font-extrabold leading-[1.1] text-ink" style={{ textShadow: "0 0 5px #fff, 0 0 3px #fff, 0 0 2px #fff" }}>Tropical Consulting</span>
+        <Image src="/tcl-logo.png" alt="" width={665} height={688} priority className="h-12 w-auto" />
+        <span className={`text-[10px] font-extrabold leading-[1.1] ${onAurora ? "text-white [text-shadow:0_1px_3px_rgba(20,23,46,.4)]" : "text-ink"}`}>Tropical Consulting</span>
       </Link>
-      <div className="ml-[80px] flex h-14 items-center justify-end gap-2 rounded-full border border-white/60 bg-white/90 pl-5 pr-2 shadow-[0_8px_30px_rgba(80,50,200,.14)] backdrop-blur">
+      <div className="ml-auto flex h-14 w-fit items-center gap-2 rounded-full border border-white/60 bg-white/90 pl-2 pr-2 lg:pl-3 shadow-[0_8px_30px_rgba(80,50,200,.14)] backdrop-blur">
         <nav className="hidden items-center gap-1 lg:flex">
           {links.map(([label, url]) => <Link key={url} href={url} className={url === "/portal" ? "navlink portal" : "navlink"} aria-current={isActive(path, url) ? "page" : undefined}>{label}</Link>)}
           {signedIn && <SignOut className="btn btn-outline btn-sm ml-1" />}
