@@ -17,15 +17,17 @@ export default async function Home() {
   const banner = await getHomeHeroPhoto();
   // The banner photo is not repeated in the cards below.
   const photos = (await getApprovedPhotos(5)).filter((p) => p.id !== banner?.id).slice(0, 4);
+  // With a banner photo the right-hand photo card is not shown, so the strip below can use the first photos.
   const hero = photos[0];
-  const strip = photos.slice(1, 4);
+  const strip = banner ? photos.slice(0, 3) : photos.slice(1, 4);
   return <main>
     {/* The hero slides up behind the floating header (header: mt-3 + h-14 = 68px). */}
     <section className="aurora -mt-[68px] rounded-b-[48px] pb-20 pt-[68px] md:rounded-b-[64px]">
       {banner && <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={banner.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-[#2F5BFF]/80 via-[#7A3DFF]/70 to-[#FF4F8B]/60" />
+        {/* Light tint, strongest behind the text on the left, so the photo itself stays sharp and visible. */}
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#2F5BFF]/70 via-[#7A3DFF]/30 to-transparent" />
       </>}
       <div className="container relative grid items-center gap-10 pt-12 md:pt-20 lg:grid-cols-[1.1fr_.9fr]">
         <div>
@@ -37,13 +39,13 @@ export default async function Home() {
             <Link href="/about" className="btn btn-glass !px-6 !py-3.5">About TCL</Link>
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-md pb-6">
+        {!banner && <div className="relative mx-auto w-full max-w-md pb-6">
           <div className="glass aspect-[1/1.08] overflow-hidden rounded-[44px]">
             {hero && hero.url ? <img src={hero.url} alt={hero.caption || "TCL team"} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center gap-2 text-sm font-semibold text-white"><Camera size={18} />Team photo</div>}
           </div>
           <div className="animate-float absolute -left-4 bottom-0 rounded-[28px] bg-white px-6 py-4 text-ink shadow-[0_18px_40px_rgba(20,23,46,.3)] sm:-left-8"><p className="gradient-text font-display text-4xl font-extrabold tracking-tight">24/7</p><p className="mt-1 text-xs font-semibold text-slate-600">Customer support</p></div>
           <div className="glass absolute -right-2 top-10 flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white sm:-right-4"><MapPin size={16} />Mauritius</div>
-        </div>
+        </div>}
       </div>
     </section>
 
