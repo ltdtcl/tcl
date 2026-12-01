@@ -27,7 +27,6 @@ function EventEditor({ ev, categories, onSave, onCancel }: {
   const [description, setDescription] = useState(ev.description ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const options = useMemo(() => [...EVENT_CATEGORIES, ...categories], [categories]);
   const len = description.trim().length;
 
   async function submit(e: React.FormEvent) {
@@ -43,7 +42,7 @@ function EventEditor({ ev, categories, onSave, onCancel }: {
     <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} required aria-label="Event title" />
     <div className="grid gap-3 sm:grid-cols-2">
       <input className="input" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required aria-label="Date of the event" />
-      <CategorySelect value={category} onChange={setCategory} options={options} />
+      <CategorySelect value={category} onChange={setCategory} custom={categories} />
     </div>
     <textarea className="input !min-h-[100px]" value={description} onChange={(e) => setDescription(e.target.value)} aria-label="Description" />
     <p className={`text-right text-xs font-semibold ${len >= DESC_MIN && len <= DESC_MAX ? "text-emerald-600" : "text-amber-600"}`}>{len}/{DESC_MAX} (min {DESC_MIN})</p>
