@@ -41,7 +41,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">TCL team portal</p>
-          <h1 className="mt-3 text-4xl font-bold md:text-5xl">IT support tickets</h1>
+          <h1 className="mt-3 text-3xl font-bold sm:text-4xl md:text-5xl">IT support tickets</h1>
           <p className="mt-3 max-w-2xl text-slate-600">{scope === "all" ? "All tickets sent to the IT department." : "Your requests to the IT department."}</p>
         </div>
         <Link href="/tickets/new" className="btn btn-primary"><Plus size={16} />New ticket</Link>

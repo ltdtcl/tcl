@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Plus, Users, X } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Pencil, Plus, Users } from "lucide-react";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Modal } from "@/components/modal";
 import { RoomBookingForm } from "@/components/room-booking-form";
 import { cancelBooking } from "@/app/rooms/actions";
 import { CLOSE_TIME, followingWeekday, isWeekend, nextWeekday, OPEN_TIME, prevWeekday, type Booking } from "@/lib/rooms";
@@ -27,24 +28,6 @@ const shiftMonth = (date: string, n: number) => {
   return new Date(Date.UTC(yy, mm - 1 + n, 1, 12)).toISOString().slice(0, 10);
 };
 
-function Modal({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close.current(); };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, []);
-  return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-4 sm:items-center" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div role="dialog" aria-modal="true" aria-label={label} className="relative my-6 w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
-      <button type="button" onClick={onClose} className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-mist text-slate-600 hover:text-ink"><X size={16} /><span className="sr-only">Close</span></button>
-      {children}
-    </div>
-  </div>;
-}
-
 export function RoomCalendar(props: {
   room: { id: string; name: string; capacity: number };
   multiRoom: boolean;
@@ -60,6 +43,7 @@ export function RoomCalendar(props: {
   const [view, setView] = useState<View>(props.initialView ?? "week");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [detail, setDetail] = useState<Booking | null>(null);
+  const [editing, setEditing] = useState<Booking | null>(null);
   const [hover, setHover] = useState<{ date: string; min: number } | null>(null);
   const [nowMin, setNowMin] = useState<number | null>(null);
   const [toast, setToast] = useState("");
@@ -135,6 +119,7 @@ export function RoomCalendar(props: {
 
   function done(message: string) {
     setDraft(null);
+    setEditing(null);
     setToast(message);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 5000);
@@ -148,9 +133,9 @@ export function RoomCalendar(props: {
         <button type="button" onClick={() => go(prevDate, view)} aria-label={`Previous ${unit}`} className="btn btn-outline btn-sm !px-3"><ChevronLeft size={16} /></button>
         <button type="button" onClick={() => go(today, view)} className="btn btn-outline btn-sm">Today</button>
         <button type="button" onClick={() => go(nextDate, view)} aria-label={`Next ${unit}`} className="btn btn-outline btn-sm !px-3"><ChevronRight size={16} /></button>
-        <h2 className="ml-1 text-lg font-bold md:text-xl">{label}</h2>
+        <h2 className="order-last w-full text-lg font-bold sm:order-none sm:ml-1 sm:w-auto md:text-xl">{label}</h2>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
         <div className="inline-flex overflow-hidden rounded-full border border-[#D5DBEA] bg-white text-[13px] font-semibold">
           {VIEWS.map((v) => <button key={v.id} type="button" onClick={() => { setView(v.id); go(selectedDate, v.id, true); }}
             className={`px-4 py-2 ${view === v.id ? "bg-sky text-brand" : "text-slate-600 hover:bg-mist"}`}>{v.label}</button>)}
@@ -173,10 +158,13 @@ export function RoomCalendar(props: {
             const past = d < today;
             const shown = list.slice(0, 3);
             return <div key={d} onClick={() => { if (!past) setDraft(draftFor(d)); }}
-              className={`min-h-[96px] border-l border-t border-line p-1.5 first:border-l-0 md:min-h-[116px] ${past || !inMonth ? "bg-slate-50" : "cursor-pointer hover:bg-sky/30"} ${d === today ? "!bg-sky/40" : ""}`}>
+              className={`min-h-[72px] border-l border-t border-line p-1 sm:p-1.5 first:border-l-0 md:min-h-[116px] ${past || !inMonth ? "bg-slate-50" : "cursor-pointer hover:bg-sky/30"} ${d === today ? "!bg-sky/40" : ""}`}>
               <button type="button" onClick={(e) => { e.stopPropagation(); setView("day"); go(d, "day"); }}
                 className={`mb-1 flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${d === today ? "bg-brand text-white" : inMonth ? "text-ink hover:bg-mist" : "text-slate-400"}`}>{fmtDay(d, { day: "numeric" })}</button>
-              <div className={`grid gap-1 ${inMonth ? "" : "opacity-60"}`}>
+              {list.length > 0 && <button type="button" onClick={(e) => { e.stopPropagation(); setView("day"); go(d, "day"); }}
+                className={`mx-auto mt-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white md:hidden ${inMonth ? "" : "opacity-60"}`}
+                aria-label={`${list.length} booking${list.length > 1 ? "s" : ""}`}>{list.length}</button>}
+              <div className={`hidden gap-1 md:grid ${inMonth ? "" : "opacity-60"}`}>
                 {shown.map((b) => <button key={b.id} type="button" onClick={(e) => { e.stopPropagation(); setDetail(b); }}
                   className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight ${b.organizer_id === viewer.id ? "bg-sky text-[#1E3FB8]" : "bg-slate-100 text-ink"}`}>
                   <span className="font-semibold">{fmtTime(b.start_at)}</span> {b.title}
@@ -187,7 +175,7 @@ export function RoomCalendar(props: {
             </div>;
           })}
         </div>)}
-      </div> : <>
+      </div> : <div className={view === "week" ? "overflow-x-auto" : ""}><div className={view === "week" ? "min-w-[640px]" : ""}>
       <div className="grid border-b border-line" style={{ gridTemplateColumns: `48px repeat(${days.length},minmax(0,1fr))` }}>
         <div />
         {days.map((d) => {
@@ -244,7 +232,7 @@ export function RoomCalendar(props: {
         })}
       </div>
 
-      </>}
+      </div></div>}
 
       <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-3 text-xs text-slate-500">
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-sky ring-1 ring-[#BFD0FF]" />Your bookings</span>
@@ -257,6 +245,15 @@ export function RoomCalendar(props: {
       <RoomBookingForm key={`${draft.date}-${draft.start}`} roomId={room.id} roomName={room.name} capacity={room.capacity}
         defaultDate={draft.date} minDate={today} defaultStart={draft.start} defaultEnd={draft.end}
         defaultDepartment={viewer.department} onSuccess={done} />
+    </Modal>}
+
+    {editing && <Modal label="Edit booking" onClose={() => setEditing(null)}>
+      <RoomBookingForm key={editing.id} roomId={room.id} roomName={room.name} capacity={room.capacity}
+        defaultDate={localDate(editing.start_at)} minDate={today}
+        defaultStart={fmtTime(editing.start_at)} defaultEnd={fmtTime(editing.end_at)}
+        defaultDepartment={viewer.department}
+        booking={{ id: editing.id, title: editing.title, department: editing.department, attendees: editing.attendees, notes: editing.notes }}
+        onSuccess={done} />
     </Modal>}
 
     {detail && (() => {
@@ -273,6 +270,7 @@ export function RoomCalendar(props: {
         </ul>
         {b.notes && <p className="mt-4 break-words rounded-xl bg-mist p-3 text-sm leading-6 text-slate-600">{b.notes}</p>}
         <div className="mt-6 flex flex-wrap gap-2">
+          {canCancel && <button type="button" onClick={() => { setEditing(b); setDetail(null); }} className="btn btn-outline btn-sm"><Pencil size={14} />Edit</button>}
           {canCancel && <form action={async (fd: FormData) => { await cancelBooking(fd); setDetail(null); }}>
             <input type="hidden" name="id" value={b.id} />
             <ConfirmButton message={`Cancel “${b.title}”?`} className="btn btn-outline btn-sm !border-red-200 !text-red-700">Cancel booking</ConfirmButton>

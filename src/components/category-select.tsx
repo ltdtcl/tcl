@@ -158,8 +158,8 @@ export function CategorySelect({ value, onChange, custom, className = "input" }:
           </div> : <div className="flex items-center justify-between gap-2">
             <span className="min-w-0 break-words">{c}</span>
             <span className="flex shrink-0 gap-1">
-              <button type="button" disabled={busy} onClick={() => { setRenaming({ old: c, draft: c }); setDeleting(null); setError(""); setNote(""); }} title="Rename" className="flex h-7 w-7 items-center justify-center rounded-full bg-mist text-slate-600 hover:text-ink"><Pencil size={13} /><span className="sr-only">Rename {c}</span></button>
-              <button type="button" disabled={busy} onClick={() => { setRenaming(null); void askDelete(c); }} title="Delete" className="flex h-7 w-7 items-center justify-center rounded-full bg-red-50 text-red-700"><Trash2 size={13} /><span className="sr-only">Delete {c}</span></button>
+              <button type="button" disabled={busy} onClick={() => { setRenaming({ old: c, draft: c }); setDeleting(null); setError(""); setNote(""); }} title="Rename" className="flex h-9 w-9 items-center justify-center sm:h-7 sm:w-7 rounded-full bg-mist text-slate-600 hover:text-ink"><Pencil size={13} /><span className="sr-only">Rename {c}</span></button>
+              <button type="button" disabled={busy} onClick={() => { setRenaming(null); void askDelete(c); }} title="Delete" className="flex h-9 w-9 items-center justify-center sm:h-7 sm:w-7 rounded-full bg-red-50 text-red-700"><Trash2 size={13} /><span className="sr-only">Delete {c}</span></button>
             </span>
           </div>}
         </li>)}

@@ -60,7 +60,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return <main className="min-h-screen bg-[#F5F8FC] py-12">
     <div className="container">
       <Link href="/portal" className="inline-flex items-center gap-1 text-sm font-semibold text-brand"><ArrowLeft size={14} />Team portal</Link>
-      <h1 className="mt-4 text-4xl font-bold md:text-5xl">Users</h1>
+      <h1 className="mt-4 text-3xl font-bold sm:text-4xl md:text-5xl">Users</h1>
       <p className="mt-3 max-w-2xl text-slate-600">Create accounts and choose what each person can access.</p>
 
       {notice && <p role="status" className={`mt-6 rounded-xl p-4 text-sm ${notice[0] ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{notice[1]}</p>}

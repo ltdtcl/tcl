@@ -143,7 +143,7 @@ export function MyEvents({ events: initial, categories }: { events: MyEvent[]; c
     setEvents((es) => es.filter((e) => e.id !== ev.id));
   }
 
-  return <section className="card p-7 md:p-10">
+  return <section className="card p-5 sm:p-7 md:p-10">
     <p className="eyebrow">My events</p>
     <h2 className="mt-3 text-3xl font-bold">Events I shared.</h2>
     <p className="mt-3 leading-7 text-slate-600">Edit the details of an event, add photos, delete photos, or delete the whole event. Changes are visible in the public gallery straight away.</p>
@@ -164,8 +164,8 @@ export function MyEvents({ events: initial, categories }: { events: MyEvent[]; c
                 {ev.description && <p className="mt-2 break-words text-sm leading-6 text-slate-600">{ev.description}</p>}
               </div>
               <div className="flex gap-1">
-                <button type="button" disabled={working} onClick={() => { setEditing(ev.id); setNote(null); }} title="Edit details" className="flex h-8 w-8 items-center justify-center rounded-full bg-mist text-slate-600 hover:text-ink"><Pencil size={14} /><span className="sr-only">Edit {ev.title}</span></button>
-                <button type="button" disabled={working} onClick={() => removeEvent(ev)} title="Delete event" className="flex h-8 w-8 items-center justify-center rounded-full bg-red-50 text-red-700"><Trash2 size={14} /><span className="sr-only">Delete {ev.title}</span></button>
+                <button type="button" disabled={working} onClick={() => { setEditing(ev.id); setNote(null); }} title="Edit details" className="flex h-10 w-10 items-center justify-center sm:h-8 sm:w-8 rounded-full bg-mist text-slate-600 hover:text-ink"><Pencil size={14} /><span className="sr-only">Edit {ev.title}</span></button>
+                <button type="button" disabled={working} onClick={() => removeEvent(ev)} title="Delete event" className="flex h-10 w-10 items-center justify-center sm:h-8 sm:w-8 rounded-full bg-red-50 text-red-700"><Trash2 size={14} /><span className="sr-only">Delete {ev.title}</span></button>
               </div>
             </div>}
 
@@ -184,7 +184,7 @@ export function MyEvents({ events: initial, categories }: { events: MyEvent[]; c
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {p.url && <img src={p.url} alt="" loading="lazy" className="h-full w-full object-cover" />}
               {p.canDelete && <button type="button" disabled={working} onClick={() => removePhoto(ev, p)} title="Delete photo"
-                className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-red-700 shadow sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus:opacity-100">
+                className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center sm:h-7 sm:w-7 rounded-full bg-white/95 text-red-700 shadow sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus:opacity-100">
                 <Trash2 size={14} /><span className="sr-only">Delete photo</span>
               </button>}
             </li>)}

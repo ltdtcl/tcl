@@ -19,3 +19,4 @@ export const normalizeRole = (r: unknown): Role =>
 
 export const canBook = (r: Role) => r === "admin" || r === "hr" || r === "manager";
 export const canShare = (r: Role) => r === "admin" || r === "hr";
+export const canManageRooms = (r: Role) => r === "admin" || r === "hr";

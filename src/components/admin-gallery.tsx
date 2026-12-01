@@ -154,8 +154,8 @@ export function AdminGallery({ events: initialEvents, photos: initialPhotos }: {
                 {ev?.description ? <p className="mt-2 break-words text-sm leading-6 text-slate-600">{ev.description}</p> : ev && <p className="mt-2 text-sm text-amber-700">No description yet.</p>}
               </div>
               {ev && <div className="flex gap-1">
-                <button onClick={() => setEditing(ev.id)} className="flex h-8 w-8 items-center justify-center rounded-full bg-mist text-slate-600 hover:text-ink" title="Edit"><Pencil size={14} /></button>
-                <button onClick={() => deleteEvent(ev)} className="flex h-8 w-8 items-center justify-center rounded-full bg-red-50 text-red-700" title="Delete event"><Trash2 size={14} /></button>
+                <button onClick={() => setEditing(ev.id)} className="flex h-10 w-10 items-center justify-center sm:h-8 sm:w-8 rounded-full bg-mist text-slate-600 hover:text-ink" title="Edit"><Pencil size={14} /></button>
+                <button onClick={() => deleteEvent(ev)} className="flex h-10 w-10 items-center justify-center sm:h-8 sm:w-8 rounded-full bg-red-50 text-red-700" title="Delete event"><Trash2 size={14} /></button>
               </div>}
             </div>}
 
@@ -169,7 +169,7 @@ export function AdminGallery({ events: initialEvents, photos: initialPhotos }: {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {p.url && <img src={p.url} alt="" loading="lazy" className="h-full w-full object-cover" />}
                   <span className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-ink/60 p-1 opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
-                    <button onClick={() => deletePhoto(p)} title="Delete" className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-red-700"><Trash2 size={14} /></button>
+                    <button onClick={() => deletePhoto(p)} title="Delete" className="flex h-9 w-9 items-center justify-center sm:h-7 sm:w-7 rounded-full bg-white text-red-700"><Trash2 size={14} /></button>
                   </span>
                 </li>)}
               </ul>

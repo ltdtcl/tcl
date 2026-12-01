@@ -46,7 +46,7 @@ export default async function UploadPage() {
       .sort((a, b) => (b.event_date ?? "").localeCompare(a.event_date ?? ""));
   }
 
-  return <main className="min-h-[75vh] bg-[#F4F8FE] py-16"><div className="container grid max-w-2xl gap-8">
+  return <main className="min-h-[75vh] bg-[#F4F8FE] py-10 sm:py-16"><div className="container grid max-w-2xl gap-8">
     <TeamUpload categories={categories} />
     <MyEvents events={events} categories={categories} />
   </div></main>;

@@ -27,7 +27,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
       <span className="rounded-full bg-sky px-3 py-1 text-xs font-semibold text-brand">{ev.category || "TCL moments"}</span>
       {ev.date && <span className="inline-flex items-center gap-1 text-sm text-slate-500"><CalendarDays size={14} />{fmtEventDate(ev.date)}</span>}
     </div>
-    <h1 className="mt-4 max-w-4xl text-4xl font-bold leading-[1.05] md:text-6xl">{ev.title}</h1>
+    <h1 className="mt-4 max-w-4xl text-3xl font-bold leading-[1.1] sm:text-4xl md:text-6xl">{ev.title}</h1>
     {ev.description && <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">{ev.description}</p>}
     <p className="mt-3 text-sm text-slate-400">{ev.count} photo{ev.count > 1 ? "s" : ""}</p>
 

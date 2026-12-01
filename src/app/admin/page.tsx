@@ -21,13 +21,12 @@ export default async function Admin() {
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="eyebrow">TCL administration</p>
-        <h1 className="mt-2 text-4xl font-bold">Gallery manager</h1>
+        <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Gallery manager</h1>
         <p className="mt-2 text-slate-600">Welcome {viewer.name}. Manage published events and photos on the website.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Link href="/admin/users" className="btn btn-primary">Manage users</Link>
         <Link href="/portal" className="btn btn-outline">Team portal</Link>
-        <form action="/auth/signout" method="post"><button className="btn btn-outline">Sign out</button></form>
       </div>
     </div>
     <AdminGallery events={(events ?? []) as AdminEvent[]} photos={withUrls} />

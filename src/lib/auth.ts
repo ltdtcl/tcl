@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { canBook, canShare, normalizeRole, type Role } from "@/lib/roles";
+import { canBook, canManageRooms, canShare, normalizeRole, type Role } from "@/lib/roles";
 
 export type Viewer = {
   id: string;
@@ -10,6 +10,8 @@ export type Viewer = {
   role: Role;
   isAdmin: boolean;
   canBook: boolean;
+  /** Admin or HR: can add, edit and delete meeting rooms. */
+  canManageRooms: boolean;
   canShare: boolean;
   /** IT agent or admin: can manage every ticket. */
   isIT: boolean;
@@ -42,6 +44,7 @@ export async function getViewer(): Promise<{ viewer: Viewer; supabase: Client } 
       role,
       isAdmin,
       canBook: canBook(role),
+      canManageRooms: canManageRooms(role),
       canShare: canShare(role),
       isIT: isAdmin || Boolean(profile?.is_it_agent),
     },

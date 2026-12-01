@@ -4,7 +4,8 @@
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: #F6F7FB; color: #0B1220; font-family: var(--font-body), system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-width: 320px; background: #F6F7FB; color: #0B1220; font-family: var(--font-body), system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 h1, h2, h3 { font-weight: 700; letter-spacing: -0.035em; }
 a { text-decoration: none; color: inherit; }
 ::selection { background: #CFDCFF; }
@@ -40,3 +41,16 @@ textarea.input { resize: vertical; min-height: 110px; line-height: 1.6; }
 .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .btn-sm { padding: 8px 14px; font-size: 13px; }
 .btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+/* Mobile */
+img, svg, video { max-width: 100%; }
+@media (max-width: 767px) {
+  /* 16px stops iOS Safari from zooming into a field when it is focused. */
+  .input, select.input, textarea.input { font-size: 16px; }
+  .btn-sm { padding: 10px 16px; }
+  .container { width: min(1180px, calc(100% - 24px)); }
+}
+@media (pointer: coarse) {
+  .btn, .navlink { min-height: 44px; }
+  .input { min-height: 44px; }
+}

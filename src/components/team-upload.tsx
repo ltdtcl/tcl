@@ -95,9 +95,9 @@ export function TeamUpload({ categories = [] }: { categories?: string[] }) {
     router.refresh(); // reloads "My events" below
   }
 
-  return <div className="card p-7 md:p-10">
+  return <div className="card p-5 sm:p-7 md:p-10">
     <p className="eyebrow">TCL team portal</p>
-    <h1 className="mt-3 text-4xl font-bold">Share an event.</h1>
+    <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Share an event.</h1>
     <p className="mt-4 leading-7 text-slate-600">Add the photos of a company celebration, event or team-building activity. Your event will be published directly in the TCL gallery.</p>
 
     {done && <p role="status" className="mt-6 rounded-xl bg-emerald-50 p-4 leading-7 text-emerald-800">{done}</p>}

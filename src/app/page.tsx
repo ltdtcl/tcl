@@ -20,7 +20,7 @@ export default async function Home() {
     <section className="container grid items-center gap-10 pb-10 pt-12 md:pt-20 lg:grid-cols-[1.15fr_.85fr]">
       <div>
         <span className="eyebrow"><span className="h-2 w-2 rounded-full bg-[#22C58B]" />Tropical Consulting Ltd · Mauritius</span>
-        <h1 className="mt-6 text-5xl font-bold leading-[1.02] sm:text-6xl lg:text-7xl">Customer support, <span className="text-brand">around the clock.</span></h1>
+        <h1 className="mt-6 text-4xl font-bold leading-[1.05] sm:text-6xl lg:text-7xl">Customer support, <span className="text-brand">around the clock.</span></h1>
         <p className="mt-5 max-w-lg text-lg leading-8 text-slate-600">We are a Mauritius-based team, part of an international group, delivering service excellence with people at the centre.</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/what-we-do" className="btn btn-primary">What we do <ArrowRight size={16} /></Link>

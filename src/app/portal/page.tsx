@@ -23,7 +23,7 @@ export default async function Portal() {
   return <main className="min-h-[70vh] bg-[#F5F8FC] py-12">
     <div className="container">
       <p className="eyebrow">TCL team portal · {ROLES[viewer.role]}</p>
-      <h1 className="mt-3 text-4xl font-bold md:text-5xl">Hello, {viewer.name}.</h1>
+      <h1 className="mt-3 text-3xl font-bold sm:text-4xl md:text-5xl">Hello, {viewer.name}.</h1>
       <p className="mt-3 max-w-2xl text-slate-600">Everything you need day to day, in one place.</p>
       <div className="mt-10 grid gap-4 md:grid-cols-3">
         {tools.map(({ href, title, copy, Icon }) => <Link key={href} href={href} className="card block p-7 transition hover:border-brand">
@@ -34,7 +34,6 @@ export default async function Portal() {
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link href="/tickets" className="btn btn-outline btn-sm">{viewer.isIT ? "IT ticket queue" : "My tickets"}</Link>
-        <form action="/auth/signout" method="post"><button className="btn btn-outline btn-sm">Sign out</button></form>
       </div>
     </div>
   </main>;
