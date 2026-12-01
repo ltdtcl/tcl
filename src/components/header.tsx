@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogOut, Menu, X } from "lucide-react";
@@ -32,16 +33,20 @@ export function Header() {
   }, [path]);
 
   return <header className="sticky top-3 z-50 mt-3">
-    <div className="container">
-      <div className="flex h-14 items-center justify-between gap-2 rounded-full border border-white/60 bg-white/90 pl-5 pr-2 shadow-[0_8px_30px_rgba(80,50,200,.14)] backdrop-blur">
-        <Link href="/" className="font-display text-2xl font-extrabold tracking-tighter">tcl<span className="text-pink">.</span></Link>
+    <div className="container relative">
+      {/* Logo sits outside the white pill, top-left. Absolute so the header keeps its 56px height (the hero slides up behind it). */}
+      <Link href="/" aria-label="Tropical Consulting, home" className="absolute left-0 top-0 flex w-[72px] flex-col items-center gap-0.5 text-center">
+        <Image src="/tcl-logo.png" alt="" width={665} height={688} priority className="h-12 w-auto drop-shadow-[0_0_6px_rgba(255,255,255,0.95)]" />
+        <span className="text-[10px] font-extrabold leading-[1.1] text-ink" style={{ textShadow: "0 0 5px #fff, 0 0 3px #fff, 0 0 2px #fff" }}>Tropical Consulting</span>
+      </Link>
+      <div className="ml-[80px] flex h-14 items-center justify-end gap-2 rounded-full border border-white/60 bg-white/90 pl-5 pr-2 shadow-[0_8px_30px_rgba(80,50,200,.14)] backdrop-blur">
         <nav className="hidden items-center gap-1 lg:flex">
           {links.map(([label, url]) => <Link key={url} href={url} className={url === "/portal" ? "navlink portal" : "navlink"} aria-current={isActive(path, url) ? "page" : undefined}>{label}</Link>)}
           {signedIn && <SignOut className="btn btn-outline btn-sm ml-1" />}
         </nav>
         <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky text-brand lg:hidden">{open ? <X size={20} /> : <Menu size={20} />}</button>
       </div>
-      {open && <nav className="mt-2 grid max-h-[calc(100dvh-6rem)] gap-0.5 overflow-y-auto rounded-3xl border border-line bg-white p-3 lg:hidden">
+      {open && <nav className="mt-9 grid max-h-[calc(100dvh-9rem)] gap-0.5 overflow-y-auto rounded-3xl border border-line bg-white p-3 lg:hidden">
         {links.map(([label, url]) => <Link key={url} href={url} aria-current={isActive(path, url) ? "page" : undefined} className="rounded-2xl px-4 py-3 text-lg font-semibold hover:bg-mist aria-[current=page]:bg-sky aria-[current=page]:text-brand">{label}</Link>)}
         {signedIn && <div className="mt-2 border-t border-line pt-3"><SignOut className="btn btn-outline w-full" /></div>}
       </nav>}
