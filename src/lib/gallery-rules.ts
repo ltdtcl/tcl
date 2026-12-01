@@ -48,3 +48,10 @@ export function mergeCategories(...lists: readonly (readonly string[])[]): strin
   }
   return out;
 }
+
+/** Category used by default, and the fallback when a category is deleted. */
+export const DEFAULT_CATEGORY: string = EVENT_CATEGORIES[0];
+
+/** The built-in categories cannot be renamed or deleted. */
+export const isDefaultCategory = (name: string): boolean =>
+  EVENT_CATEGORIES.some((c) => c.toLowerCase() === name.trim().toLowerCase());
