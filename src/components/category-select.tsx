@@ -1,22 +1,9 @@
 "use client";
 import { useState } from "react";
-import { CATEGORY_MAX, validateCategory } from "@/lib/gallery-rules";
+import { CATEGORY_MAX, mergeCategories, validateCategory } from "@/lib/gallery-rules";
 
 const ADD = "__add_category__";
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
-
-/** Merges lists of categories, ignoring case and keeping the first spelling met. */
-export function mergeCategories(...lists: readonly (readonly string[])[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const list of lists) for (const raw of list) {
-    const c = clean(raw ?? "");
-    if (!c || seen.has(c.toLowerCase())) continue;
-    seen.add(c.toLowerCase());
-    out.push(c);
-  }
-  return out;
-}
 
 /** Category drop-down with an "Add category…" entry at the bottom. */
 export function CategorySelect({ value, onChange, options, className = "input" }: {
