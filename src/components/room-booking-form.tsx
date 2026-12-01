@@ -11,40 +11,46 @@ export function RoomBookingForm(props: {
   capacity: number;
   defaultDate: string;
   minDate: string;
+  defaultStart?: string;
+  defaultEnd?: string;
   defaultDepartment: string | null;
+  /** Called once the booking is saved (used by the popup to close itself). */
+  onSuccess?: (message: string) => void;
 }) {
   const [state, action, pending] = useActionState<BookingState, FormData>(createBooking, {});
   const formRef = useRef<HTMLFormElement>(null);
+  const onSuccess = useRef(props.onSuccess);
+  onSuccess.current = props.onSuccess;
 
   useEffect(() => {
     if (state.ok) {
       formRef.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[name=title],[name=notes]").forEach((el) => (el.value = ""));
+      onSuccess.current?.(state.message ?? "Room booked.");
     }
   }, [state]);
 
   return (
-    <form ref={formRef} action={action} className="card grid gap-4 p-6">
+    <form ref={formRef} action={action} className="grid gap-4">
       <div>
-        <h2 className="text-xl font-bold">Book {props.roomName}</h2>
-        <p className="mt-1 text-sm text-slate-500">Seats up to {props.capacity}. Bookable {OPEN_TIME}–{CLOSE_TIME}.</p>
+        <h2 className="pr-10 text-2xl font-bold">Book the meeting room</h2>
+        <p className="mt-1 text-sm text-slate-500">{props.roomName} · seats up to {props.capacity} · bookable {OPEN_TIME}–{CLOSE_TIME}.</p>
       </div>
       <input type="hidden" name="room_id" value={props.roomId} />
 
       <label className="label">Meeting title
-        <input className="input" name="title" required minLength={3} maxLength={120} placeholder="e.g. Weekly ops review" />
+        <input className="input" name="title" required minLength={3} maxLength={120} placeholder="e.g. Weekly ops review" autoFocus />
       </label>
 
       <label className="label">Date
-        {/* key resets the field when the user clicks "Book" on another day */}
-        <input key={props.defaultDate} className="input" type="date" name="date" required min={props.minDate} defaultValue={props.defaultDate} />
+        <input className="input" type="date" name="date" required min={props.minDate} defaultValue={props.defaultDate} />
       </label>
 
       <div className="grid grid-cols-2 gap-3">
         <label className="label">From
-          <input className="input" type="time" name="start" required min={OPEN_TIME} max={CLOSE_TIME} step={STEP_MINUTES * 60} defaultValue="09:00" />
+          <input className="input" type="time" name="start" required min={OPEN_TIME} max={CLOSE_TIME} step={STEP_MINUTES * 60} defaultValue={props.defaultStart ?? OPEN_TIME} />
         </label>
         <label className="label">To
-          <input className="input" type="time" name="end" required min={OPEN_TIME} max={CLOSE_TIME} step={STEP_MINUTES * 60} defaultValue="10:00" />
+          <input className="input" type="time" name="end" required min={OPEN_TIME} max={CLOSE_TIME} step={STEP_MINUTES * 60} defaultValue={props.defaultEnd ?? "10:00"} />
         </label>
       </div>
 
@@ -65,7 +71,6 @@ export function RoomBookingForm(props: {
       </label>
 
       {state.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
-      {state.ok && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{state.message}</p>}
 
       <button disabled={pending} className="btn btn-primary w-full"><CalendarPlus size={16} />{pending ? "Booking…" : "Book the room"}</button>
     </form>
