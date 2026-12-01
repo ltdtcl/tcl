@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { requireViewer } from "@/lib/auth";
 import { Restricted } from "@/components/restricted";
 import { CareerManager } from "@/components/career-manager";
-import { CAREER_COLUMNS, type Career } from "@/lib/careers";
+import { CAREER_COLUMNS, type Career } from "@/lib/career-rules";
 
 export const metadata = { title: "Job openings | TCL" };
 

@@ -5,7 +5,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Modal } from "@/components/modal";
 import { CareerForm } from "@/components/career-form";
 import { deleteCareer, type CareerState } from "@/app/hr/careers/actions";
-import type { Career } from "@/lib/careers";
+import type { Career } from "@/lib/career-rules";
 
 function DeleteCareer({ career, onDone }: { career: Career; onDone: (message: string) => void }) {
   const [state, action, pending] = useActionState<CareerState, FormData>(deleteCareer, {});

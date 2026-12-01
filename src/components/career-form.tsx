@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Plus, Save } from "lucide-react";
 import { createCareer, updateCareer, type CareerState } from "@/app/hr/careers/actions";
-import { CAREER_DESC_MAX, CAREER_DESC_MIN, CAREER_TITLE_MAX, EMPLOYMENT_TYPES, type Career } from "@/lib/careers";
+import { CAREER_DESC_MAX, CAREER_DESC_MIN, CAREER_TITLE_MAX, EMPLOYMENT_TYPES, type Career } from "@/lib/career-rules";
 import { DEPARTMENTS } from "@/lib/departments";
 
 /** Add a job opening, or edit one when `career` is given. */

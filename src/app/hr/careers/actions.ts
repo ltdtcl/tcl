@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getViewer } from "@/lib/auth";
-import { CAREER_DESC_MAX, CAREER_DESC_MIN, CAREER_TITLE_MAX, EMPLOYMENT_TYPES } from "@/lib/careers";
+import { CAREER_DESC_MAX, CAREER_DESC_MIN, CAREER_TITLE_MAX, EMPLOYMENT_TYPES } from "@/lib/career-rules";
 
 export type CareerState = { ok?: boolean; error?: string; message?: string };
 
