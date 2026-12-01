@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Camera, LifeBuoy, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, LifeBuoy, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { requireViewer } from "@/lib/auth";
 import { ROLES } from "@/lib/roles";
 
@@ -14,7 +14,7 @@ export default async function Portal() {
   const tools: Tool[] = [
     ...(viewer.canBook ? [{ href: "/rooms", title: "Book the meeting room", copy: "See when the room is free and reserve a slot in a few clicks.", Icon: CalendarDays }] : []),
     { href: "/tickets/new", title: "Contact IT support", copy: "Report a problem or request equipment and follow the progress.", Icon: LifeBuoy },
-    ...(viewer.canShare ? [{ href: "/upload", title: "Share team photos", copy: "Upload photos from events for the TCL gallery.", Icon: Camera }] : []),
+    ...(viewer.canShare || viewer.canManageCareers ? [{ href: "/hr", title: "Human resources", copy: "Share team photos and publish the open positions on the Careers page.", Icon: UsersRound }] : []),
     ...(viewer.isAdmin ? [
       { href: "/admin/users", title: "Manage users", copy: "Create accounts and choose each person's role and department.", Icon: Users },
     ] : []),

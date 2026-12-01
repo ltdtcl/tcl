@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { requireViewer } from "@/lib/auth";
 import { Restricted } from "@/components/restricted";
 import { TeamUpload } from "@/components/team-upload";
@@ -47,6 +49,7 @@ export default async function UploadPage() {
   }
 
   return <main className="min-h-[75vh] bg-mist py-10 sm:py-16"><div className="container grid max-w-2xl gap-8">
+    <div><Link href="/hr" className="btn btn-outline btn-sm"><ArrowLeft size={14} />Human resources</Link></div>
     <TeamUpload categories={categories} />
     <MyEvents events={events} categories={categories} />
   </div></main>;

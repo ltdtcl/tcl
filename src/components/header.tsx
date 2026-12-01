@@ -7,7 +7,7 @@ import { LogOut, Menu, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const links = [["About", "/about"], ["What We Do", "/what-we-do"], ["Life at TCL", "/life-at-tcl"], ["Gallery", "/gallery"], ["Careers", "/careers"], ["Contact", "/contact"], ["Team Portal", "/portal"]];
-const portalPaths = ["/portal", "/rooms", "/tickets", "/upload"];
+const portalPaths = ["/portal", "/rooms", "/tickets", "/upload", "/hr"];
 const isActive = (path: string, url: string) => url === "/portal" ? portalPaths.some((p) => path === p || path.startsWith(p + "/")) : path === url;
 
 function SignOut({ className }: { className: string }) {
