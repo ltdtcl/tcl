@@ -2,7 +2,7 @@ import { requireViewer } from "@/lib/auth";
 import { Restricted } from "@/components/restricted";
 import { TeamUpload } from "@/components/team-upload";
 import { MyEvents, type MyEvent } from "@/components/my-events";
-import { mergeCategories } from "@/lib/gallery-rules";
+import { isDefaultCategory, mergeCategories } from "@/lib/gallery-rules";
 
 export const metadata = { title: "Share an event | TCL" };
 
@@ -13,9 +13,14 @@ export default async function UploadPage() {
   const { viewer, supabase } = await requireViewer("/upload");
   if (!viewer.canShare) return <Restricted what="photo sharing" />;
 
-  // Categories already used in the gallery (so a category added once is offered again).
+  // Custom categories: the managed list (gallery_categories, once gallery-manage.sql has run)
+  // plus any category already used by an event. The built-in ones are not listed here.
+  const { data: tableRows } = await supabase.from("gallery_categories").select("name").limit(500);
   const { data: catRows } = await supabase.from("gallery_events").select("category").limit(1000);
-  const categories = mergeCategories((catRows ?? []).map((r: { category: string | null }) => r.category ?? ""));
+  const categories = mergeCategories(
+    (tableRows ?? []).map((r: { name: string | null }) => r.name ?? ""),
+    (catRows ?? []).map((r: { category: string | null }) => r.category ?? ""),
+  ).filter((c) => !isDefaultCategory(c));
 
   // "My events": every event in which I uploaded at least one photo.
   const { data: mine } = await supabase.from("gallery_photos").select("event_id").eq("uploaded_by", viewer.id).not("event_id", "is", null);
