@@ -7,6 +7,8 @@ export const DESC_MIN = 40;
 export const DESC_MAX = 280;
 export const MAX_PHOTOS = 20;
 export const MAX_PHOTO_MB = 8;
+export const CATEGORY_MIN = 2;
+export const CATEGORY_MAX = 40;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export function validateEventInput(i: { title: string; description: string; date: string; today: string }): string | null {
@@ -23,5 +25,11 @@ export function validateEventInput(i: { title: string; description: string; date
 export function validatePhoto(f: { name: string; type: string; size: number }): string | null {
   if (!PHOTO_TYPES.includes(f.type)) return `${f.name}: only JPG, PNG or WebP images.`;
   if (f.size > MAX_PHOTO_MB * 1024 * 1024) return `${f.name}: larger than ${MAX_PHOTO_MB} MB.`;
+  return null;
+}
+
+export function validateCategory(name: string): string | null {
+  const n = name.trim();
+  if (n.length < CATEGORY_MIN || n.length > CATEGORY_MAX) return `The category name must be ${CATEGORY_MIN}–${CATEGORY_MAX} characters.`;
   return null;
 }
