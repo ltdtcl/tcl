@@ -13,18 +13,16 @@ const dbMessage = (m: string) =>
 function parseCareer(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   const department = String(formData.get("department") ?? "").trim();
-  const location = String(formData.get("location") ?? "").trim();
   const employment_type = String(formData.get("employment_type") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const is_open = formData.get("is_open") === "on";
 
   if (title.length < 2 || title.length > CAREER_TITLE_MAX) return { error: `The job title must contain 2–${CAREER_TITLE_MAX} characters.` } as const;
   if (department.length > 80) return { error: "Department must be 80 characters or fewer." } as const;
-  if (location.length > 120) return { error: "Location must be 120 characters or fewer." } as const;
   if (employment_type && !(EMPLOYMENT_TYPES as readonly string[]).includes(employment_type)) return { error: "Unknown contract type." } as const;
   if (description.length < CAREER_DESC_MIN) return { error: `Please describe the position (at least ${CAREER_DESC_MIN} characters).` } as const;
   if (description.length > CAREER_DESC_MAX) return { error: `The description is limited to ${CAREER_DESC_MAX} characters.` } as const;
-  return { title, department: department || null, location: location || null, employment_type: employment_type || null, description, is_open } as const;
+  return { title, department: department || null, employment_type: employment_type || null, description, is_open } as const;
 }
 
 export async function createCareer(_prev: CareerState, formData: FormData): Promise<CareerState> {

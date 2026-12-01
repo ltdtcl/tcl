@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Send } from "lucide-react";
+import { CONTACT_SUBJECTS } from "@/lib/contact-rules";
 
-const SUBJECTS = ["General enquiry", "Our services", "Careers", "Partnership", "Other"];
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 2000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -14,8 +14,8 @@ async function sendMessage(_values: Values): Promise<{ ok: boolean; error?: stri
   return { ok: false, error: "Sending is not connected yet." };
 }
 
-export function ContactForm() {
-  const [values, setValues] = useState<Values>({ name: "", email: "", phone: "", subject: SUBJECTS[0], message: "" });
+export function ContactForm({ defaultSubject, defaultMessage }: { defaultSubject?: string; defaultMessage?: string }) {
+  const [values, setValues] = useState<Values>({ name: "", email: "", phone: "", subject: defaultSubject ?? CONTACT_SUBJECTS[0], message: defaultMessage ?? "" });
   const [honeypot, setHoneypot] = useState(""); // hidden field: real people leave it empty, bots fill it
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -55,7 +55,7 @@ export function ContactForm() {
     </div>
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="label">Phone (optional)<input className="input" type="tel" value={values.phone} onChange={set("phone")} autoComplete="tel" maxLength={30} /></label>
-      <label className="label">Subject<select className="input" value={values.subject} onChange={set("subject")}>{SUBJECTS.map((s) => <option key={s}>{s}</option>)}</select></label>
+      <label className="label">Subject<select className="input" value={values.subject} onChange={set("subject")}>{CONTACT_SUBJECTS.map((s) => <option key={s}>{s}</option>)}</select></label>
     </div>
     <label className="label">Message *<textarea className="input" value={values.message} onChange={set("message")} maxLength={MESSAGE_MAX + 200} required /></label>
     <p className={`-mt-2 text-right text-xs font-semibold ${len >= MESSAGE_MIN && len <= MESSAGE_MAX ? "text-emerald-600" : "text-slate-400"}`}>{len}/{MESSAGE_MAX}</p>

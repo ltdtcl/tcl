@@ -36,9 +36,6 @@ export function CareerForm({ career, onSuccess }: { career?: Career; onSuccess: 
         </select>
       </label>
     </div>
-    <label className="label">Location <span className="font-normal text-slate-400">(optional)</span>
-      <input className="input" name="location" maxLength={120} defaultValue={career?.location ?? ""} placeholder="e.g. Ebene, Mauritius" />
-    </label>
     <label className="label">Description
       <textarea className="input !min-h-[160px]" name="description" required minLength={CAREER_DESC_MIN} maxLength={CAREER_DESC_MAX} defaultValue={career?.description} onChange={(e) => setLen(e.target.value.length)} placeholder="Role, responsibilities, profile we are looking for…" />
     </label>

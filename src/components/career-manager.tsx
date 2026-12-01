@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Briefcase, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { Briefcase, Pencil, Plus, Trash2 } from "lucide-react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Modal } from "@/components/modal";
 import { CareerForm } from "@/components/career-form";
@@ -55,7 +55,6 @@ export function CareerManager({ careers }: { careers: Career[] }) {
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
                   {c.department && <span>{c.department}</span>}
                   {c.employment_type && <span>{c.employment_type}</span>}
-                  {c.location && <span className="inline-flex items-center gap-1.5"><MapPin size={14} />{c.location}</span>}
                 </p>
               </div>
             </div>
