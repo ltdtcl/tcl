@@ -33,3 +33,18 @@ export function validateCategory(name: string): string | null {
   if (n.length < CATEGORY_MIN || n.length > CATEGORY_MAX) return `The category name must be ${CATEGORY_MIN}–${CATEGORY_MAX} characters.`;
   return null;
 }
+
+const cleanCategory = (s: string) => s.trim().replace(/\s+/g, " ");
+
+/** Merges lists of categories, ignoring case and keeping the first spelling met. */
+export function mergeCategories(...lists: readonly (readonly string[])[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const list of lists) for (const raw of list) {
+    const c = cleanCategory(raw ?? "");
+    if (!c || seen.has(c.toLowerCase())) continue;
+    seen.add(c.toLowerCase());
+    out.push(c);
+  }
+  return out;
+}
