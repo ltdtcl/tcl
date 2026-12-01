@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { getViewer } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/departments";
-import { CLOSE_TIME, MAX_MINUTES, MIN_MINUTES, OPEN_TIME } from "@/lib/rooms";
+import { CLOSE_TIME, isWeekend, MAX_MINUTES, MIN_MINUTES, OPEN_TIME } from "@/lib/rooms";
 import { fmtTime, isDateStr, isTimeStr, toUtc } from "@/lib/time";
 
 export type BookingState = { ok?: boolean; error?: string; message?: string };
@@ -49,6 +49,7 @@ export async function createBooking(_prev: BookingState, formData: FormData): Pr
   if (!roomId) return { error: "Room not found." };
   if (title.length < 3 || title.length > 120) return { error: "Please give the meeting a title (3–120 characters)." };
   if (!isDateStr(date) || !isTimeStr(start) || !isTimeStr(end)) return { error: "Please choose a date, a start time and an end time." };
+  if (isWeekend(date)) return { error: "The room cannot be booked on Saturdays or Sundays. Please choose a weekday." };
   if (department && !(DEPARTMENTS as readonly string[]).includes(department)) return { error: "Unknown department." };
   if (notes.length > 1000) return { error: "Notes are limited to 1000 characters." };
   if (start < OPEN_TIME || end > CLOSE_TIME) return { error: `The room can be booked between ${OPEN_TIME} and ${CLOSE_TIME}.` };
