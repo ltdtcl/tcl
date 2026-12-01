@@ -21,15 +21,15 @@ export default async function Home() {
   const hero = photos[0];
   const strip = banner ? photos.slice(0, 3) : photos.slice(1, 4);
   return <main>
-    {/* The hero slides up behind the floating header (header: mt-3 + h-14 = 68px). */}
-    <section className="aurora -mt-[68px] rounded-b-[48px] pb-20 pt-[68px] md:rounded-b-[64px]">
+    {/* The hero slides up behind the floating header (header: mt-3 + h-14 = 68px). With a banner photo it keeps a 16:9 (1920 × 1080) ratio at every screen size, and grows only if the text needs more room. */}
+    <section className={`aurora -mt-[68px] rounded-b-[48px] pb-20 pt-[68px] md:rounded-b-[64px] ${banner ? "flex aspect-video items-center" : ""}`}>
       {banner && <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={banner.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
         {/* Light tint, strongest behind the text on the left, so the photo itself stays sharp and visible. */}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#2F5BFF]/70 via-[#7A3DFF]/30 to-transparent" />
       </>}
-      <div className="container relative grid items-center gap-10 pt-12 md:pt-20 lg:grid-cols-[1.1fr_.9fr]">
+      <div className={`container relative grid w-full items-center gap-10 lg:grid-cols-[1.1fr_.9fr] ${banner ? "pt-4 md:pt-8" : "pt-12 md:pt-20"}`}>
         <div>
           <span className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold"><span className="h-2 w-2 rounded-full bg-[#5CFFB0]" />Tropical Consulting Ltd · Mauritius</span>
           <h1 className="mt-6 text-5xl font-extrabold leading-[1.02] sm:text-6xl lg:text-7xl xl:text-[84px]">Customer support, <span className="text-[#FFE35C]">around the clock.</span></h1>
