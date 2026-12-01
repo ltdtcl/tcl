@@ -41,6 +41,15 @@ function useReported(action: (prev: CreateUserState, fd: FormData) => Promise<Cr
   }, {});
 }
 
+/** Icon-only on large screens (label shown in a tooltip on hover/focus); icon + label on phones, where there is no hover. */
+const ICON_BTN = "btn btn-outline btn-sm group relative lg:!h-10 lg:!w-10 lg:!min-h-0 lg:!p-0";
+function Tip({ children }: { children: string }) {
+  return <>
+    <span className="lg:sr-only">{children}</span>
+    <span role="tooltip" aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 lg:block">{children}</span>
+  </>;
+}
+
 function ToggleActive({ u, isMe, notify }: { u: UserRow; isMe: boolean; notify: Notify }) {
   const [, action, pending] = useReported(toggleUserActive, notify);
   if (isMe) return null;
@@ -48,8 +57,8 @@ function ToggleActive({ u, isMe, notify }: { u: UserRow; isMe: boolean; notify: 
     <input type="hidden" name="id" value={u.id} />
     <input type="hidden" name="active" value={u.disabled ? "1" : "0"} />
     <button disabled={pending} onClick={(e) => { if (!u.disabled && !window.confirm(`Deactivate ${u.name || u.email}? They will no longer be able to sign in.`)) e.preventDefault(); }}
-      className="btn btn-outline btn-sm">
-      {u.disabled ? <><UserCheck size={14} />Reactivate</> : <><UserX size={14} />Deactivate</>}
+      aria-label={u.disabled ? "Reactivate" : "Deactivate"} className={ICON_BTN}>
+      {u.disabled ? <UserCheck size={16} /> : <UserX size={16} />}<Tip>{u.disabled ? "Reactivate" : "Deactivate"}</Tip>
     </button>
   </form>;
 }
@@ -60,7 +69,7 @@ function DeleteUser({ u, isMe, notify }: { u: UserRow; isMe: boolean; notify: No
   return <form action={action}>
     <input type="hidden" name="id" value={u.id} />
     <button disabled={pending} onClick={(e) => { if (!window.confirm(`Delete the account of ${u.name || u.email} permanently? This cannot be undone.`)) e.preventDefault(); }}
-      className="btn btn-outline btn-sm !border-red-200 !text-red-700"><Trash2 size={14} />{pending ? "Deleting…" : "Delete"}</button>
+      aria-label="Delete" className={`${ICON_BTN} !border-red-200 !text-red-700`}><Trash2 size={16} /><Tip>{pending ? "Deleting…" : "Delete"}</Tip></button>
   </form>;
 }
 
@@ -133,7 +142,7 @@ export function UsersTable({ users, meId }: { users: UserRow[]; meId: string }) 
 
   const q = query.trim().toLowerCase();
   const shown = q ? users.filter((u) => `${u.name} ${u.email} ${u.department}`.toLowerCase().includes(q)) : users;
-  const grid = "lg:grid lg:grid-cols-[minmax(0,2.2fr)_100px_minmax(0,1.2fr)_minmax(0,1.2fr)_auto] lg:items-center lg:gap-4";
+  const grid = "lg:grid lg:grid-cols-[minmax(0,2.2fr)_150px_minmax(0,1.2fr)_minmax(0,1.2fr)_184px] lg:items-center lg:gap-4";
 
   return <section aria-label="All accounts">
     <div className="mb-4 mt-12 flex flex-wrap items-center justify-between gap-3">
@@ -148,7 +157,7 @@ export function UsersTable({ users, meId }: { users: UserRow[]; meId: string }) 
 
     <div className="card overflow-hidden">
       <div className={`hidden border-b border-line bg-mist px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 ${grid}`}>
-        <span>User</span><span>Role</span><span>Department</span><span>Last sign-in</span><span className="text-right">Actions</span>
+        <span>User</span><span>Role</span><span>Department</span><span>Last sign-in</span><span>Actions</span>
       </div>
 
       {shown.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No user matches “{query}”.</p>}
@@ -167,9 +176,9 @@ export function UsersTable({ users, meId }: { users: UserRow[]; meId: string }) 
             </div>
             <p className="text-sm text-slate-600"><span className="text-xs font-semibold uppercase tracking-wide text-slate-400 lg:hidden">Department · </span>{u.department || "—"}</p>
             <p className="text-sm text-slate-500"><span className="text-xs font-semibold uppercase tracking-wide text-slate-400 lg:hidden">Last sign-in · </span>{u.lastSignIn ?? "Never"}</p>
-            <div className="flex flex-wrap items-start gap-2 lg:justify-end">
-              <button type="button" onClick={() => setEditing(u)} className="btn btn-outline btn-sm"><Pencil size={14} />Edit</button>
-              <button type="button" onClick={() => setResetting(u)} className="btn btn-outline btn-sm"><KeyRound size={14} />Reset password</button>
+            <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:justify-start">
+              <button type="button" onClick={() => setEditing(u)} aria-label="Edit" className={ICON_BTN}><Pencil size={16} /><Tip>Edit</Tip></button>
+              <button type="button" onClick={() => setResetting(u)} aria-label="Reset password" className={ICON_BTN}><KeyRound size={16} /><Tip>Reset password</Tip></button>
               <ToggleActive u={u} isMe={isMe} notify={notify} />
               <DeleteUser u={u} isMe={isMe} notify={notify} />
             </div>
