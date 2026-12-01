@@ -1,11 +1,48 @@
 import { requireViewer } from "@/lib/auth";
 import { Restricted } from "@/components/restricted";
 import { TeamUpload } from "@/components/team-upload";
+import { MyEvents, type MyEvent } from "@/components/my-events";
+import { mergeCategories } from "@/components/category-select";
 
 export const metadata = { title: "Share an event | TCL" };
 
+type EventRow = { id: string; title: string; category: string | null; event_date: string | null; description: string | null };
+type PhotoRow = { id: string; storage_path: string; event_id: string | null; uploaded_by: string | null };
+
 export default async function UploadPage() {
-  const { viewer } = await requireViewer("/upload");
+  const { viewer, supabase } = await requireViewer("/upload");
   if (!viewer.canShare) return <Restricted what="photo sharing" />;
-  return <TeamUpload />;
+
+  // Categories already used in the gallery (so a category added once is offered again).
+  const { data: catRows } = await supabase.from("gallery_events").select("category").limit(1000);
+  const categories = mergeCategories((catRows ?? []).map((r: { category: string | null }) => r.category ?? ""));
+
+  // "My events": every event in which I uploaded at least one photo.
+  const { data: mine } = await supabase.from("gallery_photos").select("event_id").eq("uploaded_by", viewer.id).not("event_id", "is", null);
+  const eventIds = [...new Set((mine ?? []).map((r: { event_id: string | null }) => r.event_id).filter((x): x is string => Boolean(x)))];
+
+  let events: MyEvent[] = [];
+  if (eventIds.length) {
+    const [{ data: evRows }, { data: photoRows }] = await Promise.all([
+      supabase.from("gallery_events").select("id,title,category,event_date,description").in("id", eventIds),
+      supabase.from("gallery_photos").select("id,storage_path,event_id,uploaded_by").in("event_id", eventIds).order("created_at", { ascending: true }),
+    ]);
+    const photos = (photoRows ?? []) as PhotoRow[];
+    const { data: urls } = photos.length ? await supabase.storage.from("tcl-gallery").createSignedUrls(photos.map((p) => p.storage_path), 3600) : { data: [] };
+
+    events = ((evRows ?? []) as EventRow[])
+      .map((ev) => ({
+        ...ev,
+        photos: photos
+          .map((p, i) => ({ p, url: urls?.[i]?.signedUrl ?? undefined }))
+          .filter(({ p }) => p.event_id === ev.id)
+          .map(({ p, url }) => ({ id: p.id, storage_path: p.storage_path, url, canDelete: p.uploaded_by === viewer.id || viewer.isAdmin })),
+      }))
+      .sort((a, b) => (b.event_date ?? "").localeCompare(a.event_date ?? ""));
+  }
+
+  return <main className="min-h-[75vh] bg-[#F4F8FE] py-16"><div className="container grid max-w-2xl gap-8">
+    <TeamUpload categories={categories} />
+    <MyEvents events={events} categories={categories} />
+  </div></main>;
 }
