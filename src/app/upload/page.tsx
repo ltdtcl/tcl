@@ -2,7 +2,7 @@ import { requireViewer } from "@/lib/auth";
 import { Restricted } from "@/components/restricted";
 import { TeamUpload } from "@/components/team-upload";
 import { MyEvents, type MyEvent } from "@/components/my-events";
-import { mergeCategories } from "@/components/category-select";
+import { mergeCategories } from "@/lib/gallery-rules";
 
 export const metadata = { title: "Share an event | TCL" };
 
