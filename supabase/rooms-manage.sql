@@ -86,3 +86,6 @@ revoke all on function public.delete_room(public.rooms.id%type) from public;
 revoke all on function public.update_room_booking(public.room_bookings.id%type, text, text, integer, text, timestamptz, timestamptz) from public;
 grant execute on function public.delete_room(public.rooms.id%type) to authenticated;
 grant execute on function public.update_room_booking(public.room_bookings.id%type, text, text, integer, text, timestamptz, timestamptz) to authenticated;
+
+-- Make the new functions visible to the API right away.
+notify pgrst, 'reload schema';

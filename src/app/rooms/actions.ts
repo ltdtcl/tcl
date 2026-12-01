@@ -9,6 +9,10 @@ export type BookingState = { ok?: boolean; error?: string; message?: string };
 
 const refresh = () => revalidatePath("/rooms", "layout");
 
+/** A missing database function means supabase/rooms-manage.sql has not been run yet. */
+const dbMessage = (m: string) =>
+  /could not find the function|schema cache/i.test(m) ? "Database not up to date: run supabase/rooms-manage.sql in the Supabase SQL Editor." : m;
+
 /* ------------------------------------------------------------------ */
 /* Rooms (admin and HR)                                                */
 /* ------------------------------------------------------------------ */
@@ -77,7 +81,7 @@ export async function deleteRoom(_prev: BookingState, formData: FormData): Promi
   if (count) return { error: `This room still has ${count} upcoming booking${count > 1 ? "s" : ""}. Cancel ${count > 1 ? "them" : "it"} first.` };
 
   const { error } = await supabase.rpc("delete_room", { p_id: id });
-  if (error) return { error: error.message };
+  if (error) return { error: dbMessage(error.message) };
 
   refresh();
   return { ok: true, message: "Room deleted." };
@@ -217,7 +221,7 @@ export async function updateBooking(_prev: BookingState, formData: FormData): Pr
   });
   if (error) {
     if (error.code === "23P01") return { error: "Someone just booked that slot. Please pick another time." };
-    return { error: error.message };
+    return { error: dbMessage(error.message) };
   }
 
   refresh();
