@@ -3,7 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { UserPlus, Wand2 } from "lucide-react";
 import { createUser, type CreateUserState } from "@/app/admin/users/actions";
 import { DEPARTMENTS } from "@/lib/departments";
-import { ROLES, ROLE_ACCESS } from "@/lib/roles";
+import { ROLES } from "@/lib/roles";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 function generatePassword() {
@@ -31,7 +31,6 @@ export function CreateUserForm() {
           <select className="input" name="role" value={role} onChange={(e) => setRole(e.target.value as keyof typeof ROLES)}>
             {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <span className="text-xs font-normal text-slate-500">{ROLE_ACCESS[role]}</span>
         </label>
         <label className="label">Department
           <select className="input" name="department" defaultValue="">

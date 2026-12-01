@@ -1,5 +1,4 @@
 "use server";
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getViewer } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/departments";
@@ -59,44 +58,81 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
   return { ok: true, message: `Account created for ${fullName}. Give them this email and password: ${email} / ${password}` };
 }
 
-export async function updateUser(formData: FormData) {
+/* ------------------------------------------------------------------ */
+/* Actions of the users list (each returns a state shown in the page)  */
+/* ------------------------------------------------------------------ */
+
+const done = () => revalidatePath("/admin/users");
+
+export async function editUser(_prev: CreateUserState, formData: FormData): Promise<CreateUserState> {
   const me = await adminViewer();
-  if (!me) redirect("/portal");
+  if (!me) return { error: "Only administrators can edit users." };
 
   const id = String(formData.get("id") ?? "");
   const fullName = String(formData.get("full_name") ?? "").trim();
   const role = formData.get("role");
   const department = String(formData.get("department") ?? "");
   const isIT = formData.get("is_it_agent") === "on";
-  const password = String(formData.get("new_password") ?? "");
 
-  if (!id || fullName.length < 2 || !isRole(role) || !validDept(department)) redirect("/admin/users?r=invalid");
-  if (id === me.id && role !== "admin") redirect("/admin/users?r=self-demote"); // avoid locking out the last admin
-  if (password && password.length < 8) redirect("/admin/users?r=short-password");
+  if (!id) return { error: "User not found." };
+  if (fullName.length < 2 || fullName.length > 100) return { error: "Please enter the person's full name." };
+  if (!isRole(role)) return { error: "Please choose a role." };
+  if (!validDept(department)) return { error: "Unknown department." };
+  if (id === me.id && role !== "admin") return { error: "You cannot remove your own administrator role." }; // avoid locking out the last admin
 
-  const admin = createAdminClient();
-  const { error } = await admin.from("profiles").update({ full_name: fullName, role, department: department || null, is_it_agent: isIT }).eq("id", id);
-  if (error) redirect("/admin/users?r=error");
+  const { error } = await createAdminClient().from("profiles").update({ full_name: fullName, role, department: department || null, is_it_agent: isIT }).eq("id", id);
+  if (error) return { error: error.message };
 
-  if (password) {
-    const { error: pwError } = await admin.auth.admin.updateUserById(id, { password });
-    if (pwError) redirect("/admin/users?r=error");
-  }
-  revalidatePath("/admin/users");
-  redirect(`/admin/users?r=${password ? "saved-password" : "saved"}`);
+  done();
+  return { ok: true, message: `${fullName} has been updated.` };
+}
+
+export async function resetPassword(_prev: CreateUserState, formData: FormData): Promise<CreateUserState> {
+  if (!(await adminViewer())) return { error: "Only administrators can reset passwords." };
+
+  const id = String(formData.get("id") ?? "");
+  const email = String(formData.get("email") ?? "");
+  const password = String(formData.get("password") ?? "");
+  if (!id) return { error: "User not found." };
+  if (password.length < 8) return { error: "The password must be at least 8 characters." };
+
+  const { error } = await createAdminClient().auth.admin.updateUserById(id, { password });
+  if (error) return { error: error.message };
+
+  return { ok: true, message: `Password reset. Give the person this email and password: ${email} / ${password}` };
 }
 
 /** Deactivate instead of delete, so the person's tickets and bookings are kept. */
-export async function setUserActive(formData: FormData) {
+export async function toggleUserActive(_prev: CreateUserState, formData: FormData): Promise<CreateUserState> {
   const me = await adminViewer();
-  if (!me) redirect("/portal");
+  if (!me) return { error: "Only administrators can do this." };
+
   const id = String(formData.get("id") ?? "");
   const active = formData.get("active") === "1";
-  if (!id) redirect("/admin/users?r=invalid");
-  if (id === me.id && !active) redirect("/admin/users?r=self-deactivate");
+  if (!id) return { error: "User not found." };
+  if (id === me.id && !active) return { error: "You cannot deactivate your own account." };
 
   const { error } = await createAdminClient().auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
-  if (error) redirect("/admin/users?r=error");
-  revalidatePath("/admin/users");
-  redirect(`/admin/users?r=${active ? "reactivated" : "deactivated"}`);
+  if (error) return { error: error.message };
+
+  done();
+  return { ok: true, message: active ? "Account reactivated." : "Account deactivated. The person can no longer sign in." };
+}
+
+export async function deleteUser(_prev: CreateUserState, formData: FormData): Promise<CreateUserState> {
+  const me = await adminViewer();
+  if (!me) return { error: "Only administrators can delete users." };
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "User not found." };
+  if (id === me.id) return { error: "You cannot delete your own account." };
+
+  const { error } = await createAdminClient().auth.admin.deleteUser(id);
+  if (error) {
+    // Tickets, bookings or photos linked to the account can block a permanent delete.
+    return { error: `The account could not be deleted (${error.message}). If it still has tickets or bookings, deactivate it instead.` };
+  }
+
+  done();
+  return { ok: true, message: "Account deleted." };
 }
