@@ -1,16 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceKey } from "@/lib/supabase/admin";
 
+type Sb = Awaited<ReturnType<typeof createClient>>;
+
 /**
- * Only approved photos are read here, and they are meant to be public. Visitors who are not signed in
- * (most phones) were getting nothing back because of Row Level Security / storage policies, so the
- * server reads them with the service-role client when SUPABASE_SERVICE_ROLE_KEY is set.
+ * Photos are read first with the visitor's own session (works for signed-in people), then, if that returns
+ * nothing (visitors who are not signed in are blocked by Row Level Security), with the service-role client
+ * when SUPABASE_SERVICE_ROLE_KEY is set. Only approved photos are ever read here.
  */
-async function reader() {
-  if (hasServiceKey()) {
-    try { return createAdminClient(); } catch { /* fall back below */ }
+async function firstWithData<T>(run: (sb: Sb) => Promise<T | null>): Promise<T | null> {
+  const clients: Sb[] = [await createClient()];
+  if (hasServiceKey()) { try { clients.push(createAdminClient() as unknown as Sb); } catch { /* ignore */ } }
+  for (const sb of clients) {
+    try { const r = await run(sb); if (r) return r; } catch { /* try the next client */ }
   }
-  return createClient();
+  return null;
 }
 
 export type GalleryPhoto = { id: string; url?: string; caption: string | null; title: string | null; category: string | null };
@@ -19,8 +23,7 @@ type Row = { id: string; storage_path: string; caption: string | null; gallery_e
 
 export async function getApprovedPhotos(limit?: number): Promise<GalleryPhoto[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return [];
-  try {
-    const supabase = await reader();
+  const res = await firstWithData(async (supabase) => {
     let query = supabase
       .from("gallery_photos")
       .select("id,storage_path,caption,created_at,gallery_events(title,category,event_date)")
@@ -29,15 +32,15 @@ export async function getApprovedPhotos(limit?: number): Promise<GalleryPhoto[]>
     if (limit) query = query.limit(limit);
     const { data } = await query;
     const rows = (data ?? []) as unknown as Row[];
-    if (!rows.length) return [];
+    if (!rows.length) return null;
     const { data: urls } = await supabase.storage.from("tcl-gallery").createSignedUrls(rows.map((r) => r.storage_path), 3600);
+    if (!urls?.some((u) => u.signedUrl)) return null; // links not allowed for this client: try the next one
     return rows.map((r, i) => {
       const ev = Array.isArray(r.gallery_events) ? r.gallery_events[0] : r.gallery_events;
       return { id: r.id, url: urls?.[i]?.signedUrl ?? undefined, caption: r.caption, title: ev?.title ?? null, category: ev?.category ?? null };
     });
-  } catch {
-    return [];
-  }
+  });
+  return res ?? [];
 }
 
 // ---------------------------------------------------------------------------
@@ -79,8 +82,7 @@ function toEvent(id: string, rows: EventRow[]): GalleryEvent & { sortKey: string
 /** Events that have at least one published photo, newest first, each with a cover photo. */
 export async function getApprovedEvents(): Promise<GalleryEvent[]> {
   if (!hasEnv()) return [];
-  try {
-    const supabase = await reader();
+  const res = await firstWithData(async (supabase) => {
     const { data } = await supabase.from("gallery_photos").select(SELECT).eq("status", "approved").order("created_at", { ascending: true });
     const rows = (data ?? []) as unknown as EventRow[];
     const groups = new Map<string, EventRow[]>();
@@ -88,17 +90,17 @@ export async function getApprovedEvents(): Promise<GalleryEvent[]> {
 
     const events = [...groups].map(([id, g]) => ({ ev: toEvent(id, g), cover: g[0].storage_path }))
       .sort((a, b) => b.ev.sortKey.localeCompare(a.ev.sortKey));
-    if (!events.length) return [];
+    if (!events.length) return null;
 
     const { data: urls } = await supabase.storage.from("tcl-gallery").createSignedUrls(events.map((e) => e.cover), 3600);
+    if (!urls?.some((u) => u.signedUrl)) return null;
     return events.map(({ ev, cover }, i) => {
       const { sortKey: _sortKey, ...rest } = ev;
       void _sortKey; void cover;
       return { ...rest, cover: urls?.[i]?.signedUrl ?? undefined };
     });
-  } catch {
-    return [];
-  }
+  });
+  return res ?? [];
 }
 
 /** One event with all its published photos, or null if it has none. */
@@ -106,8 +108,7 @@ export async function getEventDetail(id: string): Promise<EventDetail | null> {
   if (!hasEnv()) return null;
   const isGeneral = id === GENERAL_EVENT;
   if (!isGeneral && !/^[0-9a-f-]{36}$/i.test(id)) return null;
-  try {
-    const supabase = await reader();
+  return firstWithData(async (supabase) => {
     let q = supabase.from("gallery_photos").select(SELECT).eq("status", "approved").order("created_at", { ascending: true });
     q = isGeneral ? q.is("event_id", null) : q.eq("event_id", id);
     const { data } = await q;
@@ -115,10 +116,9 @@ export async function getEventDetail(id: string): Promise<EventDetail | null> {
     if (!rows.length) return null;
 
     const { data: urls } = await supabase.storage.from("tcl-gallery").createSignedUrls(rows.map((r) => r.storage_path), 3600);
+    if (!urls?.some((u) => u.signedUrl)) return null;
     const { sortKey: _s, ...ev } = toEvent(id, rows);
     void _s;
     return { ...ev, photos: rows.map((r, i) => ({ id: r.id, url: urls?.[i]?.signedUrl ?? undefined })) };
-  } catch {
-    return null;
-  }
+  });
 }
