@@ -4,9 +4,9 @@ import { getViewer } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/departments";
 import { ROLES } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendAccountEmail } from "@/lib/mailer";
+import { normalizePhone, PHONE_HELP, type Share } from "@/lib/welcome";
 
-export type CreateUserState = { ok?: boolean; error?: string; message?: string };
+export type CreateUserState = { ok?: boolean; error?: string; message?: string; share?: Share };
 
 /** Only an admin may use the service-role client. */
 async function adminViewer() {
@@ -25,6 +25,7 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
   const password = String(formData.get("password") ?? "");
   const role = formData.get("role");
   const department = String(formData.get("department") ?? "");
+  const phone = normalizePhone(String(formData.get("phone") ?? ""));
   const isIT = formData.get("is_it_agent") === "on";
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Please enter a valid email address." };
@@ -32,6 +33,7 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
   if (password.length < 8) return { error: "The password must be at least 8 characters." };
   if (!isRole(role)) return { error: "Please choose a role." };
   if (!department || !validDept(department)) return { error: "Please choose a department." };
+  if (!phone) return { error: PHONE_HELP };
 
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.createUser({
@@ -39,6 +41,7 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
     password,
     email_confirm: true,
     user_metadata: { full_name: fullName },
+    app_metadata: { must_change_password: true },
   });
   if (error || !data.user) return { error: error?.message ?? "Could not create the account." };
 
@@ -48,6 +51,7 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
     full_name: fullName,
     role,
     department: department || null,
+    phone,
     is_it_agent: isIT,
   });
   if (profileError) {
@@ -55,13 +59,8 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
     return { error: `Could not save the profile: ${profileError.message}` };
   }
 
-    revalidatePath("/admin/users");
-
-const mail = await sendAccountEmail({ to: email, name: fullName, password });
-if (!mail.ok) {
-  return { ok: true, message: `Account created for ${fullName}, but the email could not be sent (${mail.error}). Give them the details yourself: ${email} / ${password}` };
-}
-return { ok: true, message: `Details sent to ${fullName} at ${email}.` };
+  revalidatePath("/admin/users");
+  return { ok: true, message: `Account created for ${fullName}.`, share: { name: fullName, email, password, phone, reset: false } };
 }
 
 /* ------------------------------------------------------------------ */
@@ -78,15 +77,18 @@ export async function editUser(_prev: CreateUserState, formData: FormData): Prom
   const fullName = String(formData.get("full_name") ?? "").trim();
   const role = formData.get("role");
   const department = String(formData.get("department") ?? "");
+  const phoneRaw = String(formData.get("phone") ?? "").trim();
+  const phone = phoneRaw ? normalizePhone(phoneRaw) : null;
   const isIT = formData.get("is_it_agent") === "on";
 
   if (!id) return { error: "User not found." };
+  if (phoneRaw && !phone) return { error: PHONE_HELP };
   if (fullName.length < 2 || fullName.length > 100) return { error: "Please enter the person's full name." };
   if (!isRole(role)) return { error: "Please choose a role." };
   if (!validDept(department)) return { error: "Unknown department." };
   if (id === me.id && role !== "admin") return { error: "You cannot remove your own administrator role." }; // avoid locking out the last admin
 
-  const { error } = await createAdminClient().from("profiles").update({ full_name: fullName, role, department: department || null, is_it_agent: isIT }).eq("id", id);
+  const { error } = await createAdminClient().from("profiles").update({ full_name: fullName, role, department: department || null, phone, is_it_agent: isIT }).eq("id", id);
   if (error) return { error: error.message };
 
   done();
@@ -94,7 +96,8 @@ export async function editUser(_prev: CreateUserState, formData: FormData): Prom
 }
 
 export async function resetPassword(_prev: CreateUserState, formData: FormData): Promise<CreateUserState> {
-  if (!(await adminViewer())) return { error: "Only administrators can reset passwords." };
+  const me = await adminViewer();
+  if (!me) return { error: "Only administrators can reset passwords." };
 
   const id = String(formData.get("id") ?? "");
   const email = String(formData.get("email") ?? "");
@@ -102,10 +105,21 @@ export async function resetPassword(_prev: CreateUserState, formData: FormData):
   if (!id) return { error: "User not found." };
   if (password.length < 8) return { error: "The password must be at least 8 characters." };
 
-  const { error } = await createAdminClient().auth.admin.updateUserById(id, { password });
+  const admin = createAdminClient();
+  const { data: profile } = await admin.from("profiles").select("full_name,phone").eq("id", id).maybeSingle();
+
+  const { error } = await admin.auth.admin.updateUserById(id, {
+    password,
+    // The person must pick their own password again (not for the admin resetting their own account).
+    ...(id !== me.id && { app_metadata: { must_change_password: true } }),
+  });
   if (error) return { error: error.message };
 
-  return { ok: true, message: `Password reset. Give the person this email and password: ${email} / ${password}` };
+  return {
+    ok: true,
+    message: "Password reset.",
+    share: { name: profile?.full_name || email, email, password, phone: profile?.phone ?? null, reset: true },
+  };
 }
 
 /** Deactivate instead of delete, so the person's tickets and bookings are kept. */
