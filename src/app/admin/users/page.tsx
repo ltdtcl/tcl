@@ -24,7 +24,7 @@ export default async function UsersPage() {
   const admin = createAdminClient();
   const [{ data: authData }, { data: profiles }] = await Promise.all([
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
-    admin.from("profiles").select("id,full_name,role,department,is_it_agent"),
+    admin.from("profiles").select("id,full_name,role,department,phone,is_it_agent"),
   ]);
   const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
   const users = (authData?.users ?? []).map((u) => {
@@ -35,6 +35,7 @@ export default async function UsersPage() {
       name: p?.full_name ?? "",
       role: normalizeRole(p?.role),
       department: p?.department ?? "",
+      phone: p?.phone ?? "",
       isIT: Boolean(p?.is_it_agent),
       lastSignIn: u.last_sign_in_at ? fmtDateTime(u.last_sign_in_at) : null,
       disabled: Boolean(u.banned_until && new Date(u.banned_until) > new Date()),
