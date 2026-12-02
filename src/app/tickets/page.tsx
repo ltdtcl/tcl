@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { BarChart3, Plus } from "lucide-react";
 import { requireViewer } from "@/lib/auth";
 import { PriorityBadge, StatusBadge } from "@/components/ticket-badges";
 import { CATEGORIES, PRIORITIES, isKey, isOpenStatus, ticketRef, type Ticket } from "@/lib/tickets";
@@ -58,7 +58,10 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           <h1 className="mt-3 text-3xl font-bold sm:text-4xl md:text-5xl">IT support tickets</h1>
           <p className="mt-3 max-w-2xl text-slate-600">{scope === "all" ? "All tickets sent to the IT department." : "Your requests to the IT department."}</p>
         </div>
-        <Link href="/tickets/new" className="btn btn-primary"><Plus size={16} />New ticket</Link>
+        <div className="flex flex-wrap gap-2">
+          {viewer.isIT && <Link href="/tickets/stats" className="btn btn-outline"><BarChart3 size={16} />Statistics</Link>}
+          <Link href="/tickets/new" className="btn btn-primary"><Plus size={16} />New ticket</Link>
+        </div>
       </div>
 
       {scope === "all" && <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
