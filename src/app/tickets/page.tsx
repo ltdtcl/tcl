@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { requireViewer } from "@/lib/auth";
 import { PriorityBadge, StatusBadge } from "@/components/ticket-badges";
-import { CATEGORIES, isOpenStatus, ticketRef, type Ticket } from "@/lib/tickets";
+import { CATEGORIES, PRIORITIES, isKey, isOpenStatus, ticketRef, type Ticket } from "@/lib/tickets";
 import { fmtDateTime } from "@/lib/time";
 
 export const metadata = { title: "IT tickets | TCL" };
 
-type Sp = { scope?: string; view?: string };
+type Sp = { scope?: string; view?: string; q?: string; cat?: string; prio?: string; who?: string };
 
 export default async function TicketsPage({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
@@ -22,7 +22,19 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const { data } = await q;
   const all = (data ?? []) as Ticket[];
 
-  const shown = all.filter((t) => view === "everything" || (view === "active" ? isOpenStatus(t.status) : !isOpenStatus(t.status)));
+  const q = (sp.q ?? "").trim().slice(0, 80);
+  const cat = isKey(CATEGORIES, sp.cat) ? sp.cat : "";
+  const prio = isKey(PRIORITIES, sp.prio) ? sp.prio : "";
+  const who = viewer.isIT && (sp.who === "me" || sp.who === "none") ? sp.who : "";
+  const filtering = Boolean(q || cat || prio || who);
+  const needle = q.toLowerCase();
+
+  const shown = all.filter((t) =>
+    (view === "everything" || (view === "active" ? isOpenStatus(t.status) : !isOpenStatus(t.status))) &&
+    (!cat || t.category === cat) &&
+    (!prio || t.priority === prio) &&
+    (who === "me" ? t.assigned_to === viewer.id : who === "none" ? !t.assigned_to : true) &&
+    (!needle || `${ticketRef(t.number)} ${t.title} ${t.requester_name} ${t.description}`.toLowerCase().includes(needle)));
   const counts = {
     open: all.filter((t) => t.status === "open").length,
     progress: all.filter((t) => t.status === "in_progress").length,
@@ -30,8 +42,10 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
     unassigned: all.filter((t) => !t.assigned_to && isOpenStatus(t.status)).length,
   };
 
-  const href = (o: Partial<Sp>) => {
-    const p = new URLSearchParams({ scope, view, ...o } as Record<string, string>);
+  const href = (o: Record<string, string>) => {
+    const cur: Record<string, string> = { scope, view, q, cat, prio, who, ...o };
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     return `/tickets?${p}`;
   };
   const tab = (active: boolean) => `btn btn-sm ${active ? "btn-primary" : "btn-outline"}`;
@@ -62,7 +76,41 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         </span>}
       </div>
 
-      <div className="mt-4 grid gap-3">
+      <form method="get" action="/tickets" className="card mt-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_auto] lg:items-end">
+        <input type="hidden" name="scope" value={scope} />
+        <input type="hidden" name="view" value={view} />
+        <label className="label sm:col-span-2 lg:col-span-1">Search
+          <input className="input" type="search" name="q" defaultValue={q} placeholder="Subject, person, IT-0012…" />
+        </label>
+        <label className="label">Category
+          <select className="input" name="cat" defaultValue={cat}>
+            <option value="">All</option>
+            {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label className="label">Priority
+          <select className="input" name="prio" defaultValue={prio}>
+            <option value="">All</option>
+            {Object.entries(PRIORITIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        {viewer.isIT
+          ? <label className="label">Assigned to
+              <select className="input" name="who" defaultValue={who}>
+                <option value="">Anyone</option>
+                <option value="me">Me</option>
+                <option value="none">Unassigned</option>
+              </select>
+            </label>
+          : <span className="hidden lg:block" />}
+        <div className="flex gap-2">
+          <button className="btn btn-dark btn-sm">Apply</button>
+          {filtering && <Link href={href({ q: "", cat: "", prio: "", who: "" })} className="btn btn-outline btn-sm">Clear</Link>}
+        </div>
+      </form>
+      <p className="mt-3 text-sm text-slate-500">{shown.length} ticket{shown.length === 1 ? "" : "s"}{filtering ? " match your filters" : ""}</p>
+
+      <div className="mt-3 grid gap-3">
         {shown.length === 0 && <p className="card p-8 text-slate-500">No tickets here.</p>}
         {shown.map((t) => <Link key={t.id} href={`/tickets/${t.id}`} className="card block p-4 transition hover:border-brand md:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
