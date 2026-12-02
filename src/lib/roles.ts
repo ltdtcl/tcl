@@ -7,10 +7,12 @@ export const ROLES = {
   tl: "Team Leader",
   vip: "Vip Host",
   finance: "Finance",
-  user: "User",
 } as const;
 
 export type Role = keyof typeof ROLES;
+
+/** Rôle utilisé quand un compte n'a pas de rôle valide. */
+export const DEFAULT_ROLE: Role = "au_cs";
 
 export const ROLE_ACCESS: Record<Role, string> = {
   admin: "Everything, plus creating and managing users",
@@ -21,11 +23,10 @@ export const ROLE_ACCESS: Record<Role, string> = {
   tl: "Contact IT",
   vip: "Contact IT",
   finance: "Contact IT",
-  user: "Contact IT",
 };
 
 export const normalizeRole = (r: unknown): Role =>
-  typeof r === "string" && Object.hasOwn(ROLES, r) ? (r as Role) : "user";
+  typeof r === "string" && Object.hasOwn(ROLES, r) ? (r as Role) : DEFAULT_ROLE;
 
 export const canBook = (r: Role) => r === "admin" || r === "hr" || r === "manager";
 export const canShare = (r: Role) => r === "admin" || r === "hr";
