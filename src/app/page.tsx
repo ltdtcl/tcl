@@ -14,9 +14,9 @@ const why = [
 const tileBg = ["from-[#9DB6FF] to-[#C9B8FF]", "from-[#FFD0A8] to-[#FFB0CE]", "from-[#A8F0DC] to-[#9DE3FF]"];
 
 export default async function Home() {
-  const banner = await getHomeHeroPhoto();
+  const [banner, allPhotos] = await Promise.all([getHomeHeroPhoto(), getApprovedPhotos(5)]);
   // The banner photo is not repeated in the cards below.
-  const photos = (await getApprovedPhotos(5)).filter((p) => p.id !== banner?.id).slice(0, 4);
+  const photos = allPhotos.filter((p) => p.id !== banner?.id).slice(0, 4);
   // With a banner photo the right-hand photo card is not shown, so the strip below can use the first photos.
   const hero = photos[0];
   const strip = banner ? photos.slice(0, 3) : photos.slice(1, 4);
