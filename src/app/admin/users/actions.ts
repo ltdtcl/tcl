@@ -31,7 +31,7 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
   if (fullName.length < 2 || fullName.length > 100) return { error: "Please enter the person's full name." };
   if (password.length < 8) return { error: "The password must be at least 8 characters." };
   if (!isRole(role)) return { error: "Please choose a role." };
-  if (!validDept(department)) return { error: "Unknown department." };
+  if (!department || !validDept(department)) return { error: "Please choose a department." };
 
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.createUser({
@@ -57,11 +57,11 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
 
     revalidatePath("/admin/users");
 
-  const mail = await sendAccountEmail({ to: email, name: fullName, password });
-  const sent = mail.ok
-    ? `An email with the login details was sent to ${email}.`
-    : `The email could not be sent (${mail.error}). Give them the details yourself.`;
-  return { ok: true, message: `Account created for ${fullName}. ${sent} Login: ${email} / ${password}` };
+const mail = await sendAccountEmail({ to: email, name: fullName, password });
+if (!mail.ok) {
+  return { ok: true, message: `Account created for ${fullName}, but the email could not be sent (${mail.error}). Give them the details yourself: ${email} / ${password}` };
+}
+return { ok: true, message: `Details sent to ${fullName} at ${email}.` };
 }
 
 /* ------------------------------------------------------------------ */
