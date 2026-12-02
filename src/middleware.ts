@@ -21,13 +21,28 @@ export async function middleware(request: NextRequest) {
       },
     }
   );
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // First login (or password reset by an admin): the person must choose their own password
+  // before they can use anything else. app_metadata can only be written by the server.
+  if (user?.app_metadata?.must_change_password === true) {
+    const path = request.nextUrl.pathname;
+    if (path !== "/account/password" && !path.startsWith("/auth/")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/account/password";
+      url.search = "";
+      const redirect = NextResponse.redirect(url);
+      response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+      return redirect;
+    }
+  }
+
   return response;
 }
 
-// Only the private areas need the Supabase session refresh.
-// Public pages (home, about, gallery, careers, contact...) skip the middleware entirely,
-// so clicking a link no longer waits on a network call to Supabase.
+// Only the private areas need the Supabase session check.
 export const config = {
   matcher: [
     "/portal/:path*",
@@ -37,5 +52,6 @@ export const config = {
     "/hr/:path*",
     "/admin/:path*",
     "/auth/:path*",
+    "/account/:path*",
   ],
 };
