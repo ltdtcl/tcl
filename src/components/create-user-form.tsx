@@ -3,7 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { UserPlus, Wand2 } from "lucide-react";
 import { createUser, type CreateUserState } from "@/app/admin/users/actions";
 import { DEPARTMENTS } from "@/lib/departments";
-import { ROLES, DEFAULT_ROLE } from "@/lib/roles";
+import { ROLES } from "@/lib/roles";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 function generatePassword() {
@@ -14,7 +14,7 @@ function generatePassword() {
 export function CreateUserForm() {
   const [state, action, pending] = useActionState<CreateUserState, FormData>(createUser, {});
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<keyof typeof ROLES>(DEFAULT_ROLE);
+  const [role, setRole] = useState<keyof typeof ROLES | "">("");
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -28,13 +28,14 @@ export function CreateUserForm() {
         <label className="label">Full name<input className="input" name="full_name" required minLength={2} maxLength={100} /></label>
         <label className="label">Email<input className="input" type="email" name="email" required autoComplete="off" /></label>
         <label className="label">Role
-          <select className="input" name="role" value={role} onChange={(e) => setRole(e.target.value as keyof typeof ROLES)}>
+          <select className="input" name="role" value={role} required onChange={(e) => setRole(e.target.value as keyof typeof ROLES)}>
+            <option value="" disabled>Select a role</option>
             {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
         <label className="label">Department
-          <select className="input" name="department" defaultValue="">
-            <option value="">—</option>
+          <select className="input" name="department" defaultValue="" required>
+            <option value="" disabled>Select a department</option>
             {DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}
           </select>
         </label>
