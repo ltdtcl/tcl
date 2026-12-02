@@ -1,10 +1,10 @@
 // TODO: TCL CONTENT — replace with the real list of TCL departments.
 export const DEPARTMENTS = [
-  "Operations",
-  "Customer Support",
+  "Europe",
+  "Australia",
   "Human Resources",
   "Finance",
-  "Quality & Training",
+  "Marketing",
   "Management",
   "IT",
   "Other",
