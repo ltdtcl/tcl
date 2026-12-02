@@ -25,6 +25,17 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Only the private areas need the Supabase session refresh.
+// Public pages (home, about, gallery, careers, contact...) skip the middleware entirely,
+// so clicking a link no longer waits on a network call to Supabase.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/portal/:path*",
+    "/rooms/:path*",
+    "/tickets/:path*",
+    "/upload/:path*",
+    "/hr/:path*",
+    "/admin/:path*",
+    "/auth/:path*",
+  ],
 };
