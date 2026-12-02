@@ -4,6 +4,7 @@ import { UserPlus, Wand2 } from "lucide-react";
 import { createUser, type CreateUserState } from "@/app/admin/users/actions";
 import { DEPARTMENTS } from "@/lib/departments";
 import { ROLES } from "@/lib/roles";
+import { ShareCredentials } from "@/components/share-credentials";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 function generatePassword() {
@@ -27,6 +28,7 @@ export function CreateUserForm() {
       <div className="grid gap-4 md:grid-cols-2">
         <label className="label">Full name<input className="input" name="full_name" required minLength={2} maxLength={100} /></label>
         <label className="label">Email<input className="input" type="email" name="email" required autoComplete="off" /></label>
+        <label className="label">WhatsApp number<input className="input" type="tel" name="phone" required placeholder="+230 5xxx xxxx" autoComplete="off" /></label>
         <label className="label">Role
           <select className="input" name="role" value={role} required onChange={(e) => setRole(e.target.value as keyof typeof ROLES)}>
             <option value="" disabled>Select a role</option>
@@ -49,7 +51,7 @@ export function CreateUserForm() {
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_it_agent" /> Member of the IT team (can handle tickets)</label>
 
       {state.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
-      {state.ok && <p role="status" className="select-all break-words rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{state.message}</p>}
+      {state.ok && state.share && <ShareCredentials share={state.share} />}
       <button disabled={pending} className="btn btn-primary justify-self-start"><UserPlus size={16} />{pending ? "Creating…" : "Create account"}</button>
     </form>
   );
