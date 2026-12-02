@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { KeyRound, Pencil, Search, Trash2, UserCheck, UserX, Wand2 } from "lucide-react";
 import { Modal } from "@/components/modal";
+import { ShareCredentials } from "@/components/share-credentials";
 import { DEPARTMENTS } from "@/lib/departments";
 import { ROLES, type Role } from "@/lib/roles";
 import { deleteUser, editUser, resetPassword, toggleUserActive, type CreateUserState } from "@/app/admin/users/actions";
@@ -12,6 +13,7 @@ export type UserRow = {
   name: string;
   role: Role;
   department: string;
+  phone: string;
   isIT: boolean;
   lastSignIn: string | null; // already formatted on the server
   disabled: boolean;
@@ -89,6 +91,7 @@ function EditForm({ u, isMe, onDone }: { u: UserRow; isMe: boolean; onDone: (mes
     </div>
     <input type="hidden" name="id" value={u.id} />
     <label className="label">Full name<input className="input" name="full_name" defaultValue={u.name} required minLength={2} maxLength={100} autoFocus /></label>
+    <label className="label">WhatsApp number<input className="input" type="tel" name="phone" defaultValue={u.phone} placeholder="+230 5xxx xxxx" autoComplete="off" /></label>
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="label">Role
         <select className="input" name="role" defaultValue={u.role}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k} disabled={isMe && k !== "admin"}>{v}</option>)}</select>
@@ -121,10 +124,10 @@ function ResetForm({ u, onClose }: { u: UserRow; onClose: () => void }) {
         <input className="input" name="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" autoFocus />
         <button type="button" onClick={() => setPassword(generatePassword())} className="btn btn-outline btn-sm shrink-0"><Wand2 size={14} />Generate</button>
       </div>
-      <span className="text-xs font-normal text-slate-500">At least 8 characters. Share it with the person; they can sign in with it right away.</span>
+      <span className="text-xs font-normal text-slate-500">At least 8 characters. You will then be able to send it by WhatsApp. They must choose their own password when they sign in.</span>
     </label>}
     {state.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
-    {state.ok && <p role="status" className="select-all break-words rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{state.message}</p>}
+    {state.ok && state.share && <ShareCredentials share={state.share} />}
     {state.ok
       ? <button type="button" onClick={onClose} className="btn btn-primary w-full">Close</button>
       : <button disabled={pending} className="btn btn-primary w-full"><KeyRound size={16} />{pending ? "Saving…" : "Reset password"}</button>}
