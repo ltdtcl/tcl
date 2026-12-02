@@ -4,9 +4,10 @@ const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export async function sendAccountEmail(opts: { to: string; name: string; password: string }): Promise<{ ok: boolean; error?: string }> {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.MAIL_FROM;
-  if (!key || !from) return { ok: false, error: "Email is not configured." };
+  const key = process.env.BREVO_API_KEY;
+  const fromEmail = process.env.MAIL_FROM_EMAIL;
+  const fromName = process.env.MAIL_FROM_NAME || "TCL";
+  if (!key || !fromEmail) return { ok: false, error: "Email is not configured." };
 
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
   const loginUrl = `${base}/admin/login`;
@@ -72,14 +73,20 @@ Please keep this email private.
 Tropical Consulting Ltd`;
 
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: opts.to, subject: "🎉 Welcome to TCL, your account is ready!", html, text }),
-    });
-    if (!res.ok) return { ok: false, error: `Email service error (${res.status}).` };
-    return { ok: true };
-  } catch {
-    return { ok: false, error: "Could not reach the email service." };
-  }
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": key, "Content-Type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: { name: fromName, email: fromEmail },
+      to: [{ email: opts.to, name: opts.name }],
+      subject: "🎉 Welcome to TCL, your account is ready!",
+      htmlContent: html,
+      textContent: text,
+    }),
+  });
+  if (!res.ok) return { ok: false, error: `Email service error (${res.status}).` };
+  return { ok: true };
+} catch {
+  return { ok: false, error: "Could not reach the email service." };
+}
 }
