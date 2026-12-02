@@ -18,7 +18,7 @@ export function CreateUserForm() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state.ok) { formRef.current?.reset(); setPassword(""); setRole("user"); }
+    if (state.ok) { formRef.current?.reset(); setPassword(""); setRole(DEFAULT_ROLE); }
   }, [state]);
 
   return (
