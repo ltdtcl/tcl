@@ -4,6 +4,7 @@ import { getViewer } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/departments";
 import { ROLES } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendAccountEmail } from "@/lib/mailer";
 
 export type CreateUserState = { ok?: boolean; error?: string; message?: string };
 
@@ -54,8 +55,13 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
     return { error: `Could not save the profile: ${profileError.message}` };
   }
 
-  revalidatePath("/admin/users");
-  return { ok: true, message: `Account created for ${fullName}. Give them this email and password: ${email} / ${password}` };
+    revalidatePath("/admin/users");
+
+  const mail = await sendAccountEmail({ to: email, name: fullName, password });
+  const sent = mail.ok
+    ? `An email with the login details was sent to ${email}.`
+    : `The email could not be sent (${mail.error}). Give them the details yourself.`;
+  return { ok: true, message: `Account created for ${fullName}. ${sent} Login: ${email} / ${password}` };
 }
 
 /* ------------------------------------------------------------------ */
