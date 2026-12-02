@@ -68,6 +68,9 @@ export async function updateTicket(formData: FormData) {
   if (!ticketId || !isKey(STATUSES, status) || !isKey(PRIORITIES, priority)) return;
 
   const patch: Record<string, unknown> = { status, priority };
+  // Keep the resolution date in step with the status (needed for the statistics).
+  const { data: cur } = await supabase.from("tickets").select("resolved_at").eq("id", ticketId).maybeSingle();
+  patch.resolved_at = status === "resolved" || status === "closed" ? (cur?.resolved_at ?? new Date().toISOString()) : null;
   if (assignee === "me") { patch.assigned_to = viewer.id; patch.assigned_name = viewer.name; }
   else if (assignee === "none") { patch.assigned_to = null; patch.assigned_name = null; }
   else if (/^[0-9a-f-]{36}$/i.test(assignee) && hasServiceKey()) {
