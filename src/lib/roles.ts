@@ -6,7 +6,7 @@ export const ROLES = {
   eu_cs: "EU CS",
   TL: "Team Leader",
   vip: "Vip Host",
-  Finance: "Finanace,
+  Finance: "Finanace",
 } as const;
 
 export type Role = keyof typeof ROLES;
