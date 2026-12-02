@@ -32,7 +32,7 @@ export function Header() {
     supabase.auth.getSession().then(({ data }) => { if (alive) setSignedIn(Boolean(data.session)); });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session)));
     return () => { alive = false; sub.subscription.unsubscribe(); };
-  }, [path]);
+  }, []);
 
   return <header className="relative z-50 mt-3">
     <div className="container relative">
