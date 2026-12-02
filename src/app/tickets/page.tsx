@@ -22,12 +22,12 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const { data } = await q;
   const all = (data ?? []) as Ticket[];
 
-  const q = (sp.q ?? "").trim().slice(0, 80);
+  const term = (sp.q ?? "").trim().slice(0, 80);
   const cat = isKey(CATEGORIES, sp.cat) ? sp.cat : "";
   const prio = isKey(PRIORITIES, sp.prio) ? sp.prio : "";
   const who = viewer.isIT && (sp.who === "me" || sp.who === "none") ? sp.who : "";
-  const filtering = Boolean(q || cat || prio || who);
-  const needle = q.toLowerCase();
+  const filtering = Boolean(term || cat || prio || who);
+  const needle = term.toLowerCase();
 
   const shown = all.filter((t) =>
     (view === "everything" || (view === "active" ? isOpenStatus(t.status) : !isOpenStatus(t.status))) &&
@@ -43,7 +43,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   };
 
   const href = (o: Record<string, string>) => {
-    const cur: Record<string, string> = { scope, view, q, cat, prio, who, ...o };
+    const cur: Record<string, string> = { scope, view, q: term, cat, prio, who, ...o };
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     return `/tickets?${p}`;
@@ -80,7 +80,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         <input type="hidden" name="scope" value={scope} />
         <input type="hidden" name="view" value={view} />
         <label className="label sm:col-span-2 lg:col-span-1">Search
-          <input className="input" type="search" name="q" defaultValue={q} placeholder="Subject, person, IT-0012…" />
+          <input className="input" type="search" name="q" defaultValue={term} placeholder="Subject, person, IT-0012…" />
         </label>
         <label className="label">Category
           <select className="input" name="cat" defaultValue={cat}>
