@@ -4,9 +4,10 @@ export const ROLES = {
   manager: "Manager",
   au_cs: "AU CS",
   eu_cs: "EU CS",
-  TL: "Team Leader",
+  tl: "Team Leader",
   vip: "Vip Host",
-  Finance: "Finanace",
+  finance: "Finance",
+  user: "User",
 } as const;
 
 export type Role = keyof typeof ROLES;
@@ -15,12 +16,12 @@ export const ROLE_ACCESS: Record<Role, string> = {
   admin: "Everything, plus creating and managing users",
   hr: "Book the meeting room, contact IT, share photos, manage job openings",
   manager: "Book the meeting room, contact IT",
-  user: "Contact IT",
   au_cs: "Contact IT",
   eu_cs: "Contact IT",
-  TL: "Contact IT",
+  tl: "Contact IT",
   vip: "Contact IT",
-  Finance: "Contact IT",
+  finance: "Contact IT",
+  user: "Contact IT",
 };
 
 export const normalizeRole = (r: unknown): Role =>
