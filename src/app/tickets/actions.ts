@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getViewer } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/departments";
-import { CATEGORIES, PRIORITIES, STATUSES, isKey } from "@/lib/tickets";
+import { CATEGORIES, PRIORITIES, STATUSES, isKey, isOpenStatus, type Status } from "@/lib/tickets";
+import { createAdminClient, hasServiceKey } from "@/lib/supabase/admin";
 
 export type TicketState = { error?: string };
 
@@ -68,9 +69,45 @@ export async function updateTicket(formData: FormData) {
 
   const patch: Record<string, unknown> = { status, priority };
   if (assignee === "me") { patch.assigned_to = viewer.id; patch.assigned_name = viewer.name; }
-  if (assignee === "none") { patch.assigned_to = null; patch.assigned_name = null; }
+  else if (assignee === "none") { patch.assigned_to = null; patch.assigned_name = null; }
+  else if (/^[0-9a-f-]{36}$/i.test(assignee) && hasServiceKey()) {
+    // Assign to a colleague: only IT agents and administrators can be assigned.
+    const { data: agent } = await createAdminClient().from("profiles").select("id,full_name,role,is_it_agent").eq("id", assignee).maybeSingle();
+    if (agent && (agent.is_it_agent || agent.role === "admin")) { patch.assigned_to = agent.id; patch.assigned_name = agent.full_name || "IT team"; }
+  }
 
   await supabase.from("tickets").update(patch).eq("id", ticketId);
+  revalidatePath(`/tickets/${ticketId}`);
+  revalidatePath("/tickets");
+}
+
+/** The person who opened a ticket can mark it as resolved, or reopen it if the problem is back. */
+export async function requesterAction(formData: FormData) {
+  const session = await getViewer();
+  if (!session || !hasServiceKey()) return;
+  const { supabase, viewer } = session;
+  const ticketId = String(formData.get("ticket_id") ?? "");
+  const act = formData.get("act");
+  if (!/^[0-9a-f-]{36}$/i.test(ticketId) || (act !== "resolve" && act !== "reopen")) return;
+
+  const { data: t } = await supabase.from("tickets").select("id,status,requester_id").eq("id", ticketId).maybeSingle();
+  if (!t || t.requester_id !== viewer.id) return;
+  if (act === "resolve" && !isOpenStatus(t.status as Status)) return;
+  if (act === "reopen" && t.status !== "resolved") return;
+
+  const patch = act === "resolve"
+    ? { status: "resolved", resolved_at: new Date().toISOString() }
+    : { status: "open", resolved_at: null };
+  const { error } = await createAdminClient().from("tickets").update(patch).eq("id", ticketId);
+  if (error) return;
+
+  await supabase.from("ticket_comments").insert({
+    ticket_id: ticketId,
+    body: act === "resolve" ? "The requester marked this ticket as resolved." : "The requester reopened this ticket.",
+    is_internal: false,
+    author_id: viewer.id,
+    author_name: viewer.name,
+  });
   revalidatePath(`/tickets/${ticketId}`);
   revalidatePath("/tickets");
 }
