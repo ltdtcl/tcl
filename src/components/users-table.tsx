@@ -26,7 +26,11 @@ const roleStyle: Record<Role, string> = {
   admin: "bg-brand text-white",
   hr: "bg-emerald-50 text-emerald-700",
   manager: "bg-amber-50 text-amber-700",
-  user: "bg-slate-100 text-slate-600",
+  au_cs: "bg-sky-50 text-sky-700",
+  eu_cs: "bg-indigo-50 text-indigo-700",
+  tl: "bg-violet-50 text-violet-700",
+  vip: "bg-pink-50 text-pink-700",
+  finance: "bg-slate-100 text-slate-600",
 };
 
 /** Runs a row action and reports its result to the table (toast), even if the row disappears afterwards. */
