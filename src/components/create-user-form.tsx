@@ -3,7 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { UserPlus, Wand2 } from "lucide-react";
 import { createUser, type CreateUserState } from "@/app/admin/users/actions";
 import { DEPARTMENTS } from "@/lib/departments";
-import { ROLES } from "@/lib/roles";
+import { ROLES, DEFAULT_ROLE } from "@/lib/roles";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 function generatePassword() {
@@ -14,7 +14,7 @@ function generatePassword() {
 export function CreateUserForm() {
   const [state, action, pending] = useActionState<CreateUserState, FormData>(createUser, {});
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<keyof typeof ROLES>("user");
+  const [role, setRole] = useState<keyof typeof ROLES>(DEFAULT_ROLE);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
